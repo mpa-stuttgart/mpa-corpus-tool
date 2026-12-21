@@ -1,0 +1,124 @@
+{{- /*
+One Deployment and one Service per enabled plugin.
+
+A plugin holds no database credential, no S3 credential and no corpus: it is
+handed the address of a file and fetches the bytes back through the backend
+with its own secret. Whoever reaches a plugin can make it fetch corpus
+content, so only the backend may reach it (networkpolicy.yaml), and it never
+gets a NodePort.
+
+It keeps nothing another pod would need (a slice is one request, the cache of
+derived forms is only a cache), so the Service may spread slices over
+plugins.<id>.replicas pods, and each pod adds its own capacity.
+*/ -}}
+{{- $root := . -}}
+{{- $secret := include "mpa.secretName" . -}}
+{{- range $id, $p := .Values.plugins }}
+{{- if $p.enabled }}
+{{- $host := include "mpa.pluginHost" (list $root $id) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $host }}
+  labels:
+    {{- include "mpa.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: plugin
+    mpa-corpus/plugin: {{ $id }}
+spec:
+  replicas: {{ default 1 $p.replicas }}
+  selector:
+    matchLabels:
+      {{- include "mpa.selector" (list $root "plugin") | nindent 6 }}
+      mpa-corpus/plugin: {{ $id }}
+  template:
+    metadata:
+      labels:
+        {{- include "mpa.labels" $root | nindent 8 }}
+        app.kubernetes.io/component: plugin
+        mpa-corpus/plugin: {{ $id }}
+        {{- with $root.Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- include "mpa.podMeta" $root | nindent 6 }}
+    spec:
+      {{- include "mpa.podCommon" $root | nindent 6 }}
+      securityContext:
+        {{- toYaml $root.Values.pluginPodSecurityContext | nindent 8 }}
+      containers:
+        - name: plugin
+          image: {{ include "mpa.image" (list $root $p.image) }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          command: ["uvicorn", {{ default (printf "mpa_%s_plugin.service:app" $id) $p.module | quote }}, "--host", "0.0.0.0", "--port", {{ $p.port | quote }}]
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+            # Straight to the backend, not through the gateway: internal
+            # traffic has no reason to take the public door.
+            - {name: MPA_HOST, value: {{ include "mpa.backendUrl" $root | quote }}}
+            - name: MPA_PLUGIN_SECRET
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: {{ printf "plugin-%s" $id }}}}
+            # Where each of its helpers is (plugin-helpers.yaml); the plugin
+            # never builds the address itself.
+            {{- range $name, $h := $p.helpers }}
+            {{- if $h.enabled }}
+            - {name: {{ include "mpa.helperEnv" $name }}, value: {{ printf "http://%s:%v" (include "mpa.helperHost" (list $root $id $name)) $h.port | quote }}}
+            {{- end }}
+            {{- end }}
+            {{- range $key, $value := $p.env }}
+            - {name: {{ $key }}, value: {{ $value | toString | quote }}}
+            {{- end }}
+          ports:
+            - {name: http, containerPort: {{ $p.port }}}
+          resources:
+            {{- toYaml $p.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $root.Values.containerSecurityContext | nindent 12 }}
+          # /healthz is unauthenticated and answered on the event loop, not in
+          # the thread pool the slices occupy.
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: {{ $p.readinessFailureThreshold }}
+          {{- if $p.liveness }}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 10
+          {{- end }}
+          # Once, through the plugin's own door: the only check that both
+          # ends hold the same secret.
+          startupProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - {{ printf "import os, urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:%v/', headers={'X-Plugin-Secret': os.environ['MPA_PLUGIN_SECRET']}), timeout=3)" $p.port | quote }}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 24
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $host }}
+  labels:
+    {{- include "mpa.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: plugin
+    mpa-corpus/plugin: {{ $id }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "mpa.selector" (list $root "plugin") | nindent 4 }}
+    mpa-corpus/plugin: {{ $id }}
+  ports:
+    - {name: http, port: {{ $p.port }}, targetPort: http}
+{{- end }}
+{{- end }}

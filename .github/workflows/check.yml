@@ -1,0 +1,117 @@
+# The test suites on every push to `main`, on every pull request, and by hand
+# (Actions → check → Run workflow). Building and publishing the images and the
+# Helm chart on a release tag is `release.yml`, which releases only commits on
+# `main`, so a release is always of a commit that went through this.
+#
+# The actions are pinned by commit, as in release.yml, which says how to raise
+# one.
+name: check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+# Nothing here writes to the repository or a registry.
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Playwright's browsers are not used here.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+jobs:
+  # `uv run pytest` at the root: engine, app, SDK and plugins. With every extra
+  # installed, since the licence guard reads the metadata of everything an
+  # image ships; with helm, since the network-policy guard renders the chart;
+  # with Tesseract, since the PDF plugin's tests run it.
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.9" # as in the Dockerfiles
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.22.1
+      # The PDF plugin's image carries Debian's Tesseract 5.5; Ubuntu 24.04 has
+      # 5.3, whose text-only PDF ends a word's box short of the word, so the
+      # geometry tests would test a Tesseract the plugin never runs.
+      - name: Tesseract 5.5
+        run: |
+          sudo add-apt-repository -y ppa:alex-p/tesseract-ocr5
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng
+          tesseract --version | head -1 | grep -E '^tesseract 5\.5\.'
+      - run: uv sync --frozen --all-packages --all-extras
+      # The directory agent's crates, for the licence guard (cargo is on the runner).
+      - run: cargo fetch --locked --manifest-path rust/dir-agent/Cargo.toml
+      - run: uv run pytest -q
+
+  # Every workspace's build and `npm test` in js/, and the documentation site.
+  js:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            js/package-lock.json
+            docs/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: js
+      # Every workspace's build first: the app's bundle, and the plugin UIs'
+      # modules into their Python packages, which their build tests read
+      # (they skip where nothing is built).
+      - run: npm run build --workspaces --if-present
+        working-directory: js
+      - run: npm test
+        working-directory: js
+      - run: npm ci --no-audit --no-fund
+        working-directory: docs
+      - run: npm run build
+        working-directory: docs
+
+  # The directory agent: `cargo test` (cargo is on the runner).
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo test --locked
+        working-directory: rust/dir-agent
+
+  # The Helm chart: lint and render, the defaults and a release's stamping.
+  chart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.22.1
+      - run: helm lint --strict deploy/helm/mpa-corpus
+      - run: |
+          helm template mpa deploy/helm/mpa-corpus --namespace mpa-corpus > /dev/null
+          helm template mpa deploy/helm/mpa-corpus --namespace mpa-corpus \
+            --set image.registry=ghcr.io/example/mpa-corpus \
+            --set image.digests.mpa-backend=sha256:0000000000000000000000000000000000000000000000000000000000000000 \
+            | grep -q 'ghcr.io/example/mpa-corpus/mpa-backend:.*@sha256:0\{64\}'

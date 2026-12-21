@@ -1,0 +1,105 @@
+{{- /*
+One Deployment and one Service per helper of an enabled plugin
+(plugins.<id>.helpers.<name>, `mpa_plugin_sdk.helpers`).
+
+A helper is the part of a plugin that runs a program nobody would let near the
+network: a converter, a renderer, a large parser fed files that are not ours.
+It holds no secret and no credential, it is reached by its own plugin and by
+nothing else, and it reaches NOTHING — no backend, no plugin, not even DNS
+(networkpolicy.yaml). Whatever a crafted file makes the program do, it does in
+a pod that holds the one file it was handed.
+
+The plugin finds it in MPA_HELPER_<NAME> (plugins.yaml).
+*/ -}}
+{{- $root := . -}}
+{{- range $id, $p := .Values.plugins }}
+{{- if $p.enabled }}
+{{- range $name, $h := $p.helpers }}
+{{- if $h.enabled }}
+{{- $host := include "mpa.helperHost" (list $root $id $name) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $host }}
+  labels:
+    {{- include "mpa.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: plugin-helper
+    mpa-corpus/plugin: {{ $id }}
+    mpa-corpus/helper: {{ $name }}
+spec:
+  replicas: {{ default 1 $h.replicas }}
+  selector:
+    matchLabels:
+      {{- include "mpa.selector" (list $root "plugin-helper") | nindent 6 }}
+      mpa-corpus/plugin: {{ $id }}
+      mpa-corpus/helper: {{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "mpa.labels" $root | nindent 8 }}
+        app.kubernetes.io/component: plugin-helper
+        mpa-corpus/plugin: {{ $id }}
+        mpa-corpus/helper: {{ $name }}
+        {{- with $root.Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- include "mpa.podMeta" $root | nindent 6 }}
+    spec:
+      {{- include "mpa.podCommon" $root | nindent 6 }}
+      securityContext:
+        {{- toYaml $root.Values.pluginPodSecurityContext | nindent 8 }}
+      containers:
+        - name: helper
+          image: {{ include "mpa.image" (list $root $h.image) }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          {{- with $h.command }}
+          command:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+            {{- range $key, $value := $h.env }}
+            - {name: {{ $key }}, value: {{ $value | toString | quote }}}
+            {{- end }}
+          ports:
+            - {name: http, containerPort: {{ $h.port }}}
+          resources:
+            {{- toYaml $h.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $root.Values.containerSecurityContext | nindent 12 }}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 15
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir:
+            {{- with $h.tmpSize }}
+            sizeLimit: {{ . }}
+            {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $host }}
+  labels:
+    {{- include "mpa.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: plugin-helper
+    mpa-corpus/plugin: {{ $id }}
+    mpa-corpus/helper: {{ $name }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "mpa.selector" (list $root "plugin-helper") | nindent 4 }}
+    mpa-corpus/plugin: {{ $id }}
+    mpa-corpus/helper: {{ $name }}
+  ports:
+    - {name: http, port: {{ $h.port }}, targetPort: http}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

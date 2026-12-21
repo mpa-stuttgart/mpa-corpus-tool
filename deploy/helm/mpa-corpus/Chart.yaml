@@ -1,0 +1,8 @@
+apiVersion: v2
+name: mpa-corpus
+description: MPA-Corpus — research assistant over MPA test reports, with its plugins, shielded by network policies
+type: application
+# A release stamps both from its tag (`v1.2.3` → version 1.2.3, appVersion
+# v1.2.3) before it packages the chart; what stands here is the last release.
+version: 0.1.0
+appVersion: "v0.1.0"

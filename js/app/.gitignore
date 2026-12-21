@@ -1,0 +1,24 @@
+# Reference material (mdeo-cloud checkout), not part of the app
+context/
+
+# Dependencies / build output
+node_modules/
+dist/
+dist-ssr/
+
+# Local env overrides
+*.local
+.env
+.env.*
+!.env.example
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea

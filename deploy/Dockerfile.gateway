@@ -1,0 +1,43 @@
+# --- Build stage: compile the Vite app -------------------------------------
+FROM node:24-alpine AS build
+WORKDIR /app
+
+# The workspace root's manifest and lock, then EVERY member's manifest: an
+# `npm ci` against a workspace lockfile is a hard error when a member named in
+# the lock is missing, not a re-resolve. Only the manifests — the sources come
+# with the COPY below, and a change to them does not invalidate this layer.
+COPY package.json package-lock.json ./
+COPY app/package.json app/
+COPY corpus-pipeline-editor/package.json corpus-pipeline-editor/
+
+# Only the app's tree and the root's.
+RUN npm ci --workspace app --include-workspace-root --no-audit --no-fund
+
+COPY . .
+# Where the direct comparison lives when it is not this instance
+# (js/app/src/lib/comparisonElsewhere.ts); empty = here. A build argument is an
+# environment variable for the RUN below, and Vite reads VITE_* from there.
+# The release script passes it through (scripts/release-images.sh).
+ARG VITE_COMPARISON_ELSEWHERE=
+# Where the page is served when a proxy shares its host by path, e.g.
+# /mpa-corpus/ (js/app/vite.config.ts, `base`); empty = the root. The bundle's
+# asset URLs carry it, so it is fixed at build time; the proxy in front strips
+# it, and nginx below serves at its root as always. The release must set the
+# same value as `basePath` (the session cookie is scoped to it).
+ARG MPA_BASE_PATH=
+RUN npm run build --workspace app
+
+# --- Serve stage: nginx serves the static build + proxies /api -------------
+# The unprivileged variant: nginx as uid 101 on port 8080, pid and temp files
+# under /tmp, so the release can run it non-root on a read-only root.
+FROM nginxinc/nginx-unprivileged:1.31-alpine
+
+# Backend origin the API is reverse-proxied to, set by the release (the
+# backend's Service). Must end without a trailing slash.
+ENV MPA_API_UPSTREAM=http://127.0.0.1:8040
+
+# nginx's entrypoint runs envsubst over templates into /etc/nginx/conf.d/.
+COPY app/deploy/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /app/app/dist /usr/share/nginx/html
+
+EXPOSE 8080 8081

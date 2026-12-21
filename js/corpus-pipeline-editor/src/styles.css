@@ -1,0 +1,10 @@
+/* The canvas theme — VueFlow ships its own palette, this replaces it with the
+ * host's tokens.
+ *
+ * The contract with a host is exactly these CSS variables: --background,
+ * --foreground, --card, --border, --muted-foreground, --primary, --ring, --desk,
+ * --panel-header and --seam. A host that defines them gets an editor that looks
+ * like the rest of its application; a host that does not gets an unstyled one,
+ * which is a visible failure rather than a silent one.
+ */
+@import "./components/pipelines/flow-theme.css";

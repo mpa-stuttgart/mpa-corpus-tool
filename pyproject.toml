@@ -1,0 +1,60 @@
+# Workspace root — no project of its own.
+#
+# The application lives in python/app (import name `backend`), the analysis
+# engine in python/corpus-pipeline (import name `mpa_corpus`). This file holds
+# only what the two share: the member list, the dev dependencies, the test
+# configuration and the lint gate. `uv run` at the root works on the whole
+# workspace, so `uv run dev`, `uv run serve`, `uv run pytest` and
+# `uv run ruff check` are unchanged from here.
+
+[tool.uv.workspace]
+members = ["python/*"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "ruff>=0.17.6",
+]
+e2e = [
+    "playwright>=1.65.2",
+]
+
+# Supply-chain cooldown: resolve only distributions uploaded at least two days
+# ago. A command-line `--exclude-newer <timestamp>` overrides it for a pinned cut.
+[tool.uv]
+exclude-newer = "2 days"
+
+# Tests: `uv run pytest` runs BOTH suites — this application's and the engine's
+# in python/corpus-pipeline. They run without an index and without a network;
+# whatever needs a database belongs in the benchmark, not here.
+[tool.pytest.ini_options]
+# The directory agent is not on this list and has no suite here: it is a Rust
+# program (rust/dir-agent), because the machine that holds a mirrored share is
+# not one that has a Python installed for our convenience. `cargo test` in that
+# directory is its half of this line.
+testpaths = ["python/app/tests", "python/corpus-pipeline/tests",
+             "python/plugin-sdk/tests", "python/pdf-plugin/tests",
+             "python/image-plugin/tests", "python/office-plugin/tests",
+             "python/office-convert/tests",
+             "python/plaintext-plugin/tests"]
+# tools/ stays at the repository root (entry points, not a module) and a
+# couple of tests import from it. It used to be importable by accident,
+# because the suite sat at the root and pytest put the root on the path;
+# from python/app/tests it no longer does, so the root is declared.
+pythonpath = ["."]
+
+# Lint: the undefined-name family and nothing else. A rename that reaches the
+# import but not the call site binds no name, and Python only notices when that
+# line runs — 0.11.0 shipped three of them out of the packaging refactor
+# (visual_embed, FUEGE_VERFAHREN, runtime), built green, and stalled the
+# pipeline in production. Tests do not cover every branch, so the gate is a
+# lint: `uv run ruff check`, and the image build runs it too
+# (deploy/Dockerfile.backend).
+#
+# Deliberately not the whole F set: the remaining pyflakes findings are unused
+# imports, and some of those are load-bearing (a module imported so its
+# executors register). Widening the selection means auditing those first.
+# python/corpus-pipeline has no [tool.ruff] section of its own, so this
+# config covers the engine as well.
+[tool.ruff.lint]
+select = ["F821", "F822", "F823"]

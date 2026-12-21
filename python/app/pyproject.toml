@@ -1,0 +1,90 @@
+[project]
+name = "mpa-corpus-app"
+version = "0.9.3"
+license = "Apache-2.0"
+description = "Research assistant over the MPA test and research reports (backend + CLI)"
+requires-python = ">=3.11"
+dependencies = [
+    # The analysis engine: the node graph, its fingerprint, the executors and
+    # the scheduler. Lives in python/corpus-pipeline as a workspace member,
+    # so a change to it is testable here without a release; it reaches this
+    # application's database, blobs and models through the ports it declares
+    # (wired in backend/services/corpus/).
+    "mpa-corpus-pipeline",
+    # No PyMuPDF. It was here because this tool rendered pages and crops for
+    # the viewer itself; the viewer is the PDF plugin's since 2026-08-23 and
+    # draws them in the browser, and the last server-side reader — the layout
+    # steps — went to that plugin on 2026-08-25. A PDF is rendered only in
+    # `python/pdf-plugin`, which declares its own (permissive) libraries.
+    # Text out of an uploaded PDF (the composer's paperclip). Pure python,
+    # no rendering — the PyMuPDF note above stands untouched.
+    "pypdf>=7.1",
+    # Multipart uploads (the same paperclip) — FastAPI needs it for UploadFile.
+    "python-multipart>=0.0.34",
+    "fastapi>=0.165",
+    "uvicorn>=0.54",
+    "numpy>=2.5",
+    # Watch mode (uvicorn --reload) — small, harmless in production too
+    "watchfiles>=1.3",
+    # The LangGraph agent engine is the only agent engine, so its dependencies
+    # are core (`uv run` suffices). Exclusively local: ChatOllama talks to the
+    # native /api/chat of the orchestrator proxy, LangSmith telemetry is
+    # hard-disabled in the code. Checkpoints in data/agent_checkpoints.db
+    # (SQLite) or Postgres (the agent-postgres extra).
+    "langgraph>=1.2.24",
+    "langgraph-checkpoint-sqlite>=3.1.3",
+    "langchain-ollama>=1.1",
+    "langchain-core>=1.8.4",
+    # The vLLM services behind the orchestrator (MPA_OPENAI_COMPAT_MODELS,
+    # e.g. qwen38-chat-server, rag-deep) — the agent talks to them through
+    # ChatOpenAI instead of ChatOllama.
+    "langchain-openai>=1.8.5",
+    # XLSX question catalogs for the comparison lab (services/eval_catalog.py).
+    # Pure Python, imported lazily — only XLSX uploads touch it.
+    "openpyxl>=3.1.5",
+    # Sign-in against a directory: Active Directory or any LDAP server
+    # (services/directory.py, MPA_AUTH_DIRECTORY). Pure Python; imported
+    # only when a directory sign-in is tried.
+    "ldap3>=2.9.1",
+]
+
+[project.optional-dependencies]
+# Postgres backend (MPA_DB_BACKEND=postgres). Only needed in the
+# deploy; locally SQLite stays the default and this driver unused (lazy import in
+# data/store/db_postgres.py). psycopg 3 (not psycopg2).
+postgres = ["psycopg[binary]>=3.3.9"]
+# Only for MPA_BLOB_BACKEND=s3 (rustfs/S3 in the deploy). Not needed in local
+# development with MPA_BLOB_BACKEND=local — the S3 client is imported lazily
+# only on the s3 path (data/store/blobs/s3.py).
+s3 = ["boto3>=1.44"]
+# The Postgres checkpointer of the agent engine, in the deploy.
+agent-postgres = ["langgraph-checkpoint-postgres>=3.2.1"]
+# MLflow tracing (backend/tracing.py). Deliberately the slim tracing SDK and NOT
+# the full mlflow package (which would drag server/UI ballast along). Version =
+# the server version in the cluster (namespace mlflow, since 2026-07-26). Two
+# switches, both off by default: without this extra every helper is a no-op, and
+# without MLFLOW_TRACKING_URI the tracing is completely off even with the package
+# installed — local runs and tests need neither.
+tracing = ["mlflow-tracing==3.14.0"]
+
+[project.scripts]
+# Local development server without configuration (watch, 127.0.0.1:8040):
+# forces local SQLite + file-based report access, even when an ops env
+# (MPA_DB_BACKEND=postgres or similar) is set. Matches `npm run dev`, whose
+# /api proxy points at 127.0.0.1:8040 by default.
+#   uv run dev
+dev = "backend.cli:dev"
+# Like dev, but without forcing the env — respects a set MPA_DB_BACKEND etc.:
+#   uv run serve
+serve = "backend.cli:serve"
+
+[tool.uv.sources]
+mpa-corpus-pipeline = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend"]
+

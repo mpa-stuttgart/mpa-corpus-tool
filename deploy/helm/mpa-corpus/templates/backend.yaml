@@ -1,0 +1,313 @@
+{{- $fullname := include "mpa.fullname" . -}}
+{{- $secret := include "mpa.secretName" . -}}
+{{- $b := .Values.backend -}}
+{{- if and $b.persistence.enabled (not $b.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $fullname }}-backend-data
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with $b.persistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $b.persistence.size }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mpa.backendHost" . }}
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+spec:
+  replicas: {{ $b.replicas }}
+  # One RWO volume and one analysis worker: never two pods side by side.
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      {{- include "mpa.selector" (list . "backend") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mpa.labels" . | nindent 8 }}
+        app.kubernetes.io/component: backend
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        # A changed secret or config rolls the pod.
+        checksum/config: {{ toJson $b.config | sha256sum }}
+        # ... and the secret really has to be in here, not just the config.
+        # MPA_PLUGIN_SECRETS arrives through a secretKeyRef, and env from a
+        # secret is injected once, at pod start: adding a plugin or an agent
+        # credential changed the Secret, left this pod running with the old
+        # list, and the new agent got a 403 that looks exactly like a wrong
+        # password. Re-rendering secret.yaml is the usual way; for a key that
+        # already exists the lookup in there returns the stored value, so this
+        # is stable from one upgrade to the next and only moves when a
+        # credential actually does. (Measured: a no-op `helm upgrade` leaves
+        # the pod alone. `helm template` is the exception - it has no cluster
+        # to look anything up in, so it rolls a fresh random every render and
+        # this annotation differs each time. That is rendering, not the
+        # release; do not chase it.)
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- include "mpa.podCommon" . | nindent 6 }}
+      securityContext:
+        {{- toYaml $b.podSecurityContext | nindent 8 }}
+      {{- if $b.waitForDependencies.enabled }}
+      {{- $targets := list -}}
+      {{- if .Values.postgres.enabled }}{{ $targets = append $targets (printf "%s 5432" (include "mpa.postgresHost" .)) }}{{ end -}}
+      {{- if .Values.rustfs.enabled }}{{ $targets = append $targets (printf "%s 9000" (include "mpa.rustfsHost" .)) }}{{ end -}}
+      {{- range $id, $p := .Values.plugins }}{{ if $p.enabled }}{{ $targets = append $targets (printf "%s %v" (include "mpa.pluginHost" (list $ $id)) $p.port) }}{{ end }}{{ end }}
+      initContainers:
+        - name: wait-for-dependencies
+          image: {{ include "mpa.externalImage" $b.waitForDependencies.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # A service name only resolves to a ready pod, so an open port here
+          # means the counterpart's readiness probe has passed.
+          command:
+            - sh
+            - -c
+            - |
+              for target in {{ range $targets }}"{{ . }}" {{ end }}; do
+                until nc -z $target; do echo "waiting for $target"; sleep 3; done
+              done
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+      {{- end }}
+      containers:
+        - name: backend
+          image: {{ include "mpa.image" (list . $b.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["uvicorn", "backend.api:app", "--host", "0.0.0.0", "--port", {{ $b.port | quote }}]
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+            # --- Index ---------------------------------------------------------
+            - {name: MPA_DB_BACKEND, value: postgres}
+            - name: MPA_PG_DSN
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: pg-dsn}}
+            # --- Blobs ---------------------------------------------------------
+            - {name: MPA_BLOB_BACKEND, value: s3}
+            - name: MPA_S3_ENDPOINT
+              value: {{ ternary (printf "http://%s:9000" (include "mpa.rustfsHost" .)) .Values.s3.externalEndpoint .Values.rustfs.enabled | quote }}
+            - {name: MPA_S3_BUCKET, value: {{ .Values.s3.bucket | quote }}}
+            - {name: MPA_S3_REGION, value: {{ .Values.s3.region | quote }}}
+            - name: MPA_S3_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: s3-access-key}}
+            - name: MPA_S3_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: s3-secret-key}}
+            # --- Plugins -------------------------------------------------------
+            - {name: MPA_PLUGINS, value: {{ include "mpa.pluginRegistry" . | quote }}}
+            - name: MPA_PLUGIN_SECRETS
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: plugin-secrets}}
+            # --- Sign-in -------------------------------------------------------
+            - {name: MPA_AUTH_ADMIN_USER, value: {{ $b.auth.adminUser | quote }}}
+            - name: MPA_AUTH_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: admin-password}}
+            - name: MPA_AUTH_PEPPER
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: auth-pepper}}
+            - {name: MPA_BASE_PATH, value: {{ .Values.basePath | quote }}}
+            - {name: MPA_AUTH_COOKIE_SECURE, value: {{ ternary "1" "0" $b.auth.cookieSecure | quote }}}
+            - {name: MPA_AUTH_ALLOW_REGISTRATION, value: {{ ternary "1" "0" $b.auth.allowRegistration | quote }}}
+            - {name: MPA_AUTH_LOCAL, value: {{ ternary "1" "0" $b.auth.local | quote }}}
+            {{- if $b.auth.none }}
+            # --- No sign-in at all: an appliance (services/auth.py NO_AUTH) --
+            # Only when asked for, so a release that does not set it renders
+            # byte for byte the manifest it rendered before.
+            - {name: MPA_AUTH_NONE, value: "1"}
+            {{- end }}
+            {{- with $b.auth.directory }}
+            {{- if .enabled }}
+            # --- Sign-in with a directory account (services/directory.py) ----
+            - {name: MPA_AUTH_DIRECTORY, value: "1"}
+            - {name: MPA_DIRECTORY_URLS, value: {{ join "," .urls | quote }}}
+            - {name: MPA_DIRECTORY_START_TLS, value: {{ ternary "1" "0" .startTls | quote }}}
+            - {name: MPA_DIRECTORY_TLS_VERIFY, value: {{ ternary "1" "0" .tlsVerify | quote }}}
+            - {name: MPA_DIRECTORY_BIND, value: {{ .bind | quote }}}
+            - {name: MPA_DIRECTORY_BASE_DN, value: {{ .baseDn | quote }}}
+            {{- with .groupBaseDn }}
+            - {name: MPA_DIRECTORY_GROUP_BASE_DN, value: {{ . | quote }}}
+            {{- end }}
+            {{- with .userFilter }}
+            - {name: MPA_DIRECTORY_USER_FILTER, value: {{ . | quote }}}
+            {{- end }}
+            {{- if not .groups }}
+            - {name: MPA_DIRECTORY_GROUP_FILTER, value: ""}
+            {{- else if .groupFilter }}
+            - {name: MPA_DIRECTORY_GROUP_FILTER, value: {{ .groupFilter | quote }}}
+            {{- end }}
+            {{- with .attributes }}
+            {{- with .id }}
+            - {name: MPA_DIRECTORY_ID_ATTR, value: {{ . | quote }}}
+            {{- end }}
+            {{- with .login }}
+            - {name: MPA_DIRECTORY_LOGIN_ATTR, value: {{ . | quote }}}
+            {{- end }}
+            {{- with .name }}
+            - {name: MPA_DIRECTORY_NAME_ATTR, value: {{ . | quote }}}
+            {{- end }}
+            {{- with .groupId }}
+            - {name: MPA_DIRECTORY_GROUP_ID_ATTR, value: {{ . | quote }}}
+            {{- end }}
+            {{- with .groupName }}
+            - {name: MPA_DIRECTORY_GROUP_NAME_ATTR, value: {{ . | quote }}}
+            {{- end }}
+            {{- end }}
+            {{- with .label }}
+            - {name: MPA_DIRECTORY_LABEL, value: {{ . | quote }}}
+            {{- end }}
+            {{- with .adminLogins }}
+            - {name: MPA_DIRECTORY_ADMIN_LOGINS, value: {{ join "," . | quote }}}
+            {{- end }}
+            {{- with .sessionHours }}
+            - {name: MPA_DIRECTORY_SESSION_HOURS, value: {{ . | toString | quote }}}
+            {{- end }}
+            - {name: MPA_DIRECTORY_TIMEOUT_S, value: {{ .timeoutSeconds | toString | quote }}}
+            {{- if .caSecret.name }}
+            - {name: MPA_DIRECTORY_CA_FILE, value: {{ printf "/etc/mpa/directory-ca/%s" .caSecret.key | quote }}}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- with .Values.publicUrl }}
+            - {name: MPA_PUBLIC_URL, value: {{ . | quote }}}
+            {{- end }}
+            {{- with $b.speech }}
+            {{- if .base }}
+            # --- Dictation (services/speech.py) ----------------------------------
+            - {name: MPA_WHISPER_BASE, value: {{ .base | quote }}}
+            - {name: MPA_WHISPER_API, value: {{ .api | quote }}}
+            {{- with .model }}
+            - {name: MPA_WHISPER_MODEL, value: {{ . | quote }}}
+            {{- end }}
+            - {name: MPA_WHISPER_LANG, value: {{ .language | quote }}}
+            - {name: MPA_WHISPER_TIMEOUT, value: {{ .timeoutSeconds | toString | quote }}}
+            {{- if .apiKeySecret.name }}
+            - name: MPA_WHISPER_API_KEY
+              valueFrom: {secretKeyRef: {name: {{ .apiKeySecret.name }}, key: {{ .apiKeySecret.key }}}}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- with $b.mail }}
+            {{- if .enabled }}
+            # --- Mail about new accounts in no group (services/mail.py) -------
+            - {name: MPA_MAIL_NEW_ACCOUNTS, value: "1"}
+            - {name: MPA_MAIL_NEW_ACCOUNTS_TO, value: {{ join "," .newAccounts.to | quote }}}
+            - {name: MPA_MAIL_NEW_ACCOUNTS_ON, value: {{ join "," .newAccounts.ways | quote }}}
+            - {name: MPA_MAIL_NEW_ACCOUNTS_DIGEST_S, value: {{ .newAccounts.digestSeconds | toString | quote }}}
+            - {name: MPA_MAIL_HOST, value: {{ .host | quote }}}
+            - {name: MPA_MAIL_PORT, value: {{ .port | toString | quote }}}
+            - {name: MPA_MAIL_SECURITY, value: {{ .security | quote }}}
+            - {name: MPA_MAIL_TLS_VERIFY, value: {{ ternary "1" "0" .tlsVerify | quote }}}
+            - {name: MPA_MAIL_TIMEOUT_S, value: {{ .timeoutSeconds | toString | quote }}}
+            - {name: MPA_MAIL_FROM, value: {{ .from | quote }}}
+            - {name: MPA_MAIL_FROM_NAME, value: {{ .fromName | quote }}}
+            - {name: MPA_MAIL_LANG, value: {{ .language | quote }}}
+            {{- with .user }}
+            - {name: MPA_MAIL_USER, value: {{ . | quote }}}
+            {{- end }}
+            {{- if .passwordSecret.name }}
+            - name: MPA_MAIL_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .passwordSecret.name }}, key: {{ .passwordSecret.key }}}}
+            {{- end }}
+            {{- if .caSecret.name }}
+            - {name: MPA_MAIL_CA_FILE, value: {{ printf "/etc/mpa/mail-ca/%s" .caSecret.key | quote }}}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            - name: MPA_IMPORT_TOKEN
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: import-token}}
+            # --- Models: the LLM proxy -----------------------------------------
+            {{- if .Values.llm.proxyUrl }}
+            - {name: MPA_OLLAMA_BASE, value: {{ printf "%s/proxy/ollama" (trimSuffix "/" .Values.llm.proxyUrl) | quote }}}
+            {{- else }}
+            # No orchestrator: every model is on a service with an address of
+            # its own (MPA_OPENAI_COMPAT_ENDPOINTS in backend.config).
+            - {name: MPA_OLLAMA_BASE, value: ""}
+            {{- end }}
+            {{- if .Values.llm.controlToken.existingSecret }}
+            - name: MPA_GPU_CONTROL_TOKEN
+              valueFrom: {secretKeyRef: {name: {{ .Values.llm.controlToken.existingSecret }}, key: {{ .Values.llm.controlToken.key }}}}
+            {{- end }}
+            # --- Settings ------------------------------------------------------
+            {{- range $key, $value := $b.config }}
+            - {name: {{ $key }}, value: {{ $value | toString | quote }}}
+            {{- end }}
+            {{- with $b.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - {name: http, containerPort: {{ $b.port }}}
+          resources:
+            {{- toYaml $b.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          startupProbe:
+            {{- toYaml $b.startupProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml $b.readinessProbe | nindent 12 }}
+          livenessProbe:
+            {{- toYaml $b.livenessProbe | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /app/data}
+            - {name: tmp, mountPath: /tmp}
+            {{- if and $b.auth.directory.enabled $b.auth.directory.caSecret.name }}
+            - {name: directory-ca, mountPath: /etc/mpa/directory-ca, readOnly: true}
+            {{- end }}
+            {{- if and $b.mail.enabled $b.mail.caSecret.name }}
+            - {name: mail-ca, mountPath: /etc/mpa/mail-ca, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: data
+          {{- if $b.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-backend-data" $fullname) $b.persistence.existingClaim }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp
+          emptyDir: {}
+        {{- if and $b.auth.directory.enabled $b.auth.directory.caSecret.name }}
+        - name: directory-ca
+          secret:
+            secretName: {{ $b.auth.directory.caSecret.name }}
+            items:
+              - {key: {{ $b.auth.directory.caSecret.key }}, path: {{ $b.auth.directory.caSecret.key }}}
+        {{- end }}
+        {{- if and $b.mail.enabled $b.mail.caSecret.name }}
+        - name: mail-ca
+          secret:
+            secretName: {{ $b.mail.caSecret.name }}
+            items:
+              - {key: {{ $b.mail.caSecret.key }}, path: {{ $b.mail.caSecret.key }}}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mpa.backendHost" . }}
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "mpa.selector" (list . "backend") | nindent 4 }}
+  ports:
+    - {name: http, port: {{ $b.port }}, targetPort: http}

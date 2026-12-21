@@ -1,0 +1,263 @@
+# MPA-Corpus on a single machine, without Kubernetes and without a GPU
+# orchestrator: the same images as the Helm chart, wired the same way.
+#
+#   cp .env.example .env          # then fill in secrets, models and addresses
+#   docker compose build          # on an arm64 host for an arm64 machine
+#   docker compose up -d
+#
+# The language models are NOT part of this file. Each one runs in an
+# OpenAI-compatible engine of its own (vLLM, one process per model) and is
+# reached at the address .env gives it (MPA_*_URL); nothing here starts,
+# stops or wakes a model. See docs/develop/deployment.md, "Docker Compose".
+#
+# Networks: `core` and `convert` are internal (no route out of the host);
+# only the gateway publishes a port, and only the backend reaches the models
+# (`models`). The LibreOffice helper sees nobody but the office plugin.
+
+name: mpa-corpus
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp]
+  environment: &common-env
+    HOME: /tmp
+    PYTHONDONTWRITEBYTECODE: "1"
+
+x-plugin-health: &plugin-health
+  interval: 15s
+  timeout: 3s
+  retries: 80
+  start_period: 20s
+
+services:
+  postgres:
+    # The official Postgres 18 image with pg_textsearch (BM25) built in,
+    # deploy/Dockerfile.postgres — the image the chart runs.
+    image: ${MPA_REGISTRY:-}mpa-postgres:${MPA_TAG:-local}
+    build:
+      context: ..
+      dockerfile: Dockerfile.postgres
+    restart: unless-stopped
+    # pg_textsearch must be preloaded; on the command line, so that it wins
+    # over the postgresql.conf of a data directory ParadeDB set up.
+    command: ["postgres", "-c", "shared_preload_libraries=pg_textsearch,pg_stat_statements"]
+    # /dev/shm: Docker's default is 64 MB, and each worker of a parallel query
+    # takes a shared memory segment of up to 16 MB, so a few parallel queries
+    # at once fail with "could not resize shared memory segment". It is
+    # memory, held only while used (the chart's postgres.shmSize).
+    shm_size: ${MPA_PG_SHM_SIZE:-1g}
+    environment:
+      POSTGRES_USER: mpa
+      POSTGRES_DB: mpa
+      POSTGRES_PASSWORD: ${MPA_PG_PASSWORD:?set MPA_PG_PASSWORD in .env}
+      PGDATA: /var/lib/postgresql/18/docker
+    volumes:
+      - postgres:/var/lib/postgresql
+    networks: [core]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mpa", "-d", "mpa"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    <<: *hardened
+    image: ${MPA_REGISTRY:-}mpa-backend:${MPA_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.backend
+    environment:
+      <<: *common-env
+      # --- Index and files ------------------------------------------------
+      MPA_DB_BACKEND: postgres
+      MPA_PG_DSN: postgresql://mpa:${MPA_PG_PASSWORD}@postgres:5432/mpa
+      MPA_BLOB_BACKEND: local
+      MPA_BLOB_DIR: /app/data/blobs
+      # --- Plugins ----------------------------------------------------------
+      MPA_PLUGINS: pdf=http://pdf-plugin:8091,image=http://image-plugin:8092,office=http://office-plugin:8093,plaintext=http://plaintext-plugin:8095
+      MPA_PLUGIN_SECRETS: pdf=${MPA_PLUGIN_SECRET_PDF:?},image=${MPA_PLUGIN_SECRET_IMAGE:?},office=${MPA_PLUGIN_SECRET_OFFICE:?},plaintext=${MPA_PLUGIN_SECRET_PLAINTEXT:?}
+      # --- Sign-in ----------------------------------------------------------
+      MPA_AUTH_ADMIN_USER: ${MPA_AUTH_ADMIN_USER:-admin}
+      MPA_AUTH_ADMIN_PASSWORD: ${MPA_AUTH_ADMIN_PASSWORD:?set MPA_AUTH_ADMIN_PASSWORD in .env}
+      MPA_AUTH_PEPPER: ${MPA_AUTH_PEPPER:?set MPA_AUTH_PEPPER in .env}
+      MPA_AUTH_COOKIE_SECURE: ${MPA_AUTH_COOKIE_SECURE:-0}
+      MPA_BASE_PATH: ${MPA_BASE_PATH:-}
+      MPA_AUTH_ALLOW_REGISTRATION: "0"
+      MPA_AUTH_LOCAL: "1"
+      MPA_IMPORT_TOKEN: ${MPA_IMPORT_TOKEN:?set MPA_IMPORT_TOKEN in .env}
+      MPA_PUBLIC_URL: ${MPA_PUBLIC_URL:-}
+      MPA_ANALYSIS_WORKER: "1"
+      MPA_RECONCILE: "1"
+      # --- Models: no orchestrator, no Ollama, one engine per service -------
+      MPA_OLLAMA_BASE: ""
+      MPA_OPENAI_COMPAT_MODELS: ${MPA_CHAT_MODEL:?}=chat,${MPA_EMBED_MODEL:?}=embed,${MPA_RERANK_MODEL:-}=rerank,${MPA_OCR_MODEL:-}=ocr
+      MPA_OPENAI_COMPAT_ENDPOINTS: chat=${MPA_CHAT_URL:?},embed=${MPA_EMBED_URL:?},rerank=${MPA_RERANK_URL:-},ocr=${MPA_OCR_URL:-}
+      MPA_OPENAI_COMPAT_CAPS: chat=${MPA_CHAT_CAPS:-completion+vision+tools+thinking},embed=embedding,rerank=rerank,ocr=completion+vision
+      MPA_OPENAI_COMPAT_NUM_CTX: ${MPA_CHAT_MODEL}=${MPA_CHAT_CONTEXT:-32768}
+      # One chat model does every job a model has besides embedding and
+      # ranking: the agent, its helpers, describing pictures, extraction.
+      MPA_OLLAMA_CHAT_MODEL: ${MPA_CHAT_MODEL}
+      MPA_STAND_MODEL: ${MPA_CHAT_MODEL}
+      MPA_SWARM_NARRATOR_MODEL: ${MPA_CHAT_MODEL}
+      MPA_VLM_MODEL: ${MPA_CHAT_MODEL}
+      MPA_META_MODEL: ${MPA_CHAT_MODEL}
+      MPA_EMBED_MODEL: ${MPA_EMBED_MODEL}
+      MPA_RERANKER_MODEL: ${MPA_RERANK_MODEL:-}
+      MPA_OLLAMA_NUM_CTX: "16384"
+      MPA_META_NUM_CTX: "16384"
+      # --- Width: one GPU, not a cluster ------------------------------------
+      # The chart's widths follow engines with 48-128 sequences each; on one
+      # machine they would queue inside the engine and run into
+      # MPA_LLM_TIMEOUT. Raise them once the engines are measured (a
+      # compose.override.yaml beside this file keeps the change local).
+      MPA_SCHEDULER_WORKERS: ${MPA_SCHEDULER_WORKERS:-6}
+      MPA_SCHEDULER_CPU_SLOTS: "1"
+      MPA_EMBED_BATCH_SIZE: "32"
+      MPA_EMBED_PREFETCH: "2"
+      MPA_STEP_PARALLELISM: '{"*": 4, "pdf:extract": 4, "pdf:route": 4, "pdf:layout_route": 4, "pdf:gate": 4, "pdf:figures": 4, "pdf:blocks": 4, "pdf:figures_layout": 4, "office:sections": 2, "office:slides": 2, "office:sheets": 2, "pdf:blocks_vlm": 4, "pdf:searchable": 4, "vision.describe": 8, "vision.analyze": 4, "llm.extract": 4, "embed.visual": 4, "store.item": 2, "text.chunk": 2, "text.compose": 2}'
+      MPA_STEP_BATCH_SIZES: '{"vision.analyze": 128, "vision.describe": 128, "llm.extract": 64}'
+      MPA_SWARM_MAX_ACTIVE: "1"
+      TMPDIR: /scratch
+    volumes:
+      - backend-data:/app/data
+      # /tmp is memory here: a searchable copy of a 2 GB scan on its way to
+      # the store goes to disk instead.
+      - backend-scratch:/scratch
+    networks: [core, models]
+    extra_hosts:
+      # vLLM running on the host itself: MPA_*_URL=http://host.docker.internal:<port>/v1
+      - host.docker.internal:host-gateway
+    depends_on:
+      postgres: {condition: service_healthy}
+      pdf-plugin: {condition: service_healthy}
+      image-plugin: {condition: service_healthy}
+      office-plugin: {condition: service_healthy}
+      plaintext-plugin: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8040/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  pdf-plugin:
+    <<: *hardened
+    image: ${MPA_REGISTRY:-}mpa-pdf-plugin:${MPA_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.pdf-plugin
+    environment:
+      <<: *common-env
+      MPA_HOST: http://backend:8040
+      MPA_PLUGIN_SECRET: ${MPA_PLUGIN_SECRET_PDF}
+      # The PaddleOCR-VL layout parser, if one runs (put this plugin on the
+      # `models` network then). Without it, rebuild the pipeline with
+      # `--ocr-engine tesseract_regions`.
+      MPA_PADDLE_PARSER_URL: ${MPA_PADDLE_PARSER_URL:-}
+      # Large files are read from disk, not memory; /tmp is memory here.
+      MPA_PLUGIN_SPOOL_DIR: /scratch
+    volumes:
+      - pdf-scratch:/scratch
+    networks: [core]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/healthz', timeout=3)"]
+      <<: *plugin-health
+
+  image-plugin:
+    <<: *hardened
+    image: ${MPA_REGISTRY:-}mpa-image-plugin:${MPA_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.image-plugin
+    environment:
+      <<: *common-env
+      MPA_HOST: http://backend:8040
+      MPA_PLUGIN_SECRET: ${MPA_PLUGIN_SECRET_IMAGE}
+    networks: [core]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8092/healthz', timeout=3)"]
+      <<: *plugin-health
+
+  office-plugin:
+    <<: *hardened
+    image: ${MPA_REGISTRY:-}mpa-office-plugin:${MPA_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.office-plugin
+    environment:
+      <<: *common-env
+      MPA_HOST: http://backend:8040
+      MPA_PLUGIN_SECRET: ${MPA_PLUGIN_SECRET_OFFICE}
+      MPA_HELPER_CONVERT: http://office-convert:8094
+    networks: [core, convert]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8093/healthz', timeout=3)"]
+      <<: *plugin-health
+
+  plaintext-plugin:
+    <<: *hardened
+    image: ${MPA_REGISTRY:-}mpa-plaintext-plugin:${MPA_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.plaintext-plugin
+    environment:
+      <<: *common-env
+      MPA_HOST: http://backend:8040
+      MPA_PLUGIN_SECRET: ${MPA_PLUGIN_SECRET_PLAINTEXT}
+    networks: [core]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8095/healthz', timeout=3)"]
+      <<: *plugin-health
+
+  office-convert:
+    # LibreOffice for .doc/.ppt/.xls (mpa_plugin_sdk.helpers): no network but
+    # the one to its plugin. Leave it out and those formats are error items.
+    <<: *hardened
+    image: ${MPA_REGISTRY:-}mpa-office-convert:${MPA_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.office-convert
+    networks: [convert]
+    mem_limit: 4g
+
+  gateway:
+    <<: *hardened
+    image: ${MPA_REGISTRY:-}mpa-gateway:${MPA_TAG:-local}
+    build:
+      context: ../../js
+      dockerfile: ../deploy/Dockerfile.gateway
+      args:
+        MPA_BASE_PATH: ${MPA_BASE_PATH:-}
+    # conf.d as a tmpfs so the rest can stay read_only - owned by the user
+    # the image runs as, or nginx cannot write there: the template is then
+    # never substituted ("ERROR: /etc/nginx/templates exists, but
+    # /etc/nginx/conf.d is not writable"), nginx starts WITHOUT a server
+    # block and listens on nothing, while the container looks healthy and
+    # the log reports its worker processes (measured 2026-12-03).
+    tmpfs: [/tmp, "/etc/nginx/conf.d:uid=101,gid=101"]
+    environment:
+      MPA_API_UPSTREAM: http://backend:8040
+    ports:
+      - ${MPA_HTTP_BIND:-0.0.0.0}:${MPA_HTTP_PORT:-8080}:8080
+    networks: [core, edge]
+    depends_on:
+      backend: {condition: service_healthy}
+
+networks:
+  core:
+    internal: true
+  convert:
+    internal: true
+  # The way to the model engines (on the host or on this network).
+  models: {}
+  # The published UI port.
+  edge: {}
+
+volumes:
+  postgres: {}
+  backend-data: {}
+  backend-scratch: {}
+  pdf-scratch: {}

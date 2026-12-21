@@ -1,0 +1,202 @@
+{{- $secret := include "mpa.secretName" . -}}
+{{- if .Values.postgres.enabled }}
+{{- $pg := .Values.postgres }}
+{{- if not $pg.persistence.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "mpa.postgresHost" . }}
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with $pg.persistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $pg.persistence.size }}
+---
+{{- end }}
+# The index: Postgres 18 with pg_textsearch (BM25), deploy/Dockerfile.postgres.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mpa.postgresHost" . }}
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      {{- include "mpa.selector" (list . "postgres") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mpa.labels" . | nindent 8 }}
+        app.kubernetes.io/component: postgres
+      {{- include "mpa.podMeta" . | nindent 6 }}
+    spec:
+      {{- include "mpa.podCommon" . | nindent 6 }}
+      securityContext:
+        {{- toYaml $pg.podSecurityContext | nindent 8 }}
+      containers:
+        - name: postgres
+          image: {{ include "mpa.image" (list . $pg.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # pg_textsearch must be preloaded. On the command line, so that it
+          # wins over the postgresql.conf of a data directory that ParadeDB
+          # set up (it preloads pg_search and pg_cron, which this image lacks).
+          # max_connections likewise: every running slice holds a connection
+          # of its own (postgres.maxConnections). pg_stat_statements is
+          # contrib: preloaded, it answers which statement costs what.
+          args: ["postgres", "-c", "shared_preload_libraries=pg_textsearch,pg_stat_statements"
+                 {{- with $pg.maxConnections }}, "-c", "max_connections={{ . }}"{{ end }}]
+          env:
+            - {name: POSTGRES_USER, value: {{ $pg.user | quote }}}
+            - {name: POSTGRES_DB, value: {{ $pg.database | quote }}}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: pg-password}}
+            # The volume hangs on /var/lib/postgresql, not on .../data: PG 18
+            # creates 18/docker below it and the entrypoint refuses a mount
+            # on the data directory itself.
+            - {name: PGDATA, value: /var/lib/postgresql/18/docker}
+          ports:
+            - {name: pg, containerPort: 5432}
+          resources:
+            {{- toYaml $pg.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $pg.securityContext | nindent 12 }}
+          readinessProbe:
+            exec: {command: ["pg_isready", "-U", {{ $pg.user | quote }}, "-d", {{ $pg.database | quote }}]}
+            periodSeconds: 10
+          livenessProbe:
+            exec: {command: ["pg_isready", "-U", {{ $pg.user | quote }}, "-d", {{ $pg.database | quote }}]}
+            periodSeconds: 30
+            failureThreshold: 6
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql}
+            {{- if $pg.shmSize }}
+            - {name: shm, mountPath: /dev/shm}
+            {{- end }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ default (include "mpa.postgresHost" .) $pg.persistence.existingClaim }}
+        {{- if $pg.shmSize }}
+        # Parallel workers exchange their results through /dev/shm
+        # (postgres.shmSize); the runtime's default of 64 MB is too small.
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: {{ $pg.shmSize }}}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mpa.postgresHost" . }}
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "mpa.selector" (list . "postgres") | nindent 4 }}
+  ports:
+    - {name: pg, port: 5432, targetPort: pg}
+---
+{{- end }}
+{{- if .Values.rustfs.enabled }}
+{{- $fs := .Values.rustfs }}
+{{- if not $fs.persistence.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "mpa.rustfsHost" . }}
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: rustfs
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with $fs.persistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $fs.persistence.size }}
+---
+{{- end }}
+# The blob store: rustfs (S3-compatible), holds the original files.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mpa.rustfsHost" . }}
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: rustfs
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      {{- include "mpa.selector" (list . "rustfs") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mpa.labels" . | nindent 8 }}
+        app.kubernetes.io/component: rustfs
+      {{- include "mpa.podMeta" . | nindent 6 }}
+    spec:
+      {{- include "mpa.podCommon" . | nindent 6 }}
+      securityContext:
+        {{- toYaml $fs.podSecurityContext | nindent 8 }}
+      containers:
+        - name: rustfs
+          image: {{ include "mpa.externalImage" $fs.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - {name: RUSTFS_ADDRESS, value: ":9000"}
+            - {name: RUSTFS_VOLUMES, value: /data}
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: s3-access-key}}
+            - name: RUSTFS_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: {{ $secret }}, key: s3-secret-key}}
+          ports:
+            - {name: s3, containerPort: 9000}
+          resources:
+            {{- toYaml $fs.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $fs.securityContext | nindent 12 }}
+          readinessProbe:
+            tcpSocket: {port: s3}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: logs, mountPath: /logs}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ default (include "mpa.rustfsHost" .) $fs.persistence.existingClaim }}
+        - name: logs
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mpa.rustfsHost" . }}
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: rustfs
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "mpa.selector" (list . "rustfs") | nindent 4 }}
+  ports:
+    - {name: s3, port: 9000, targetPort: s3}
+{{- end }}

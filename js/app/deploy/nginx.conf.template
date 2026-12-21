@@ -1,0 +1,113 @@
+# Rendered at container start by nginx's envsubst entrypoint
+# (/etc/nginx/templates/*.template -> /etc/nginx/conf.d/*.conf).
+# ${MPA_API_UPSTREAM} is the backend origin, set by the release.
+
+server {
+    listen       8080;
+    server_name  _;
+
+    root   /usr/share/nginx/html;
+    index  index.html;
+
+    # Serve ES module workers (.mjs) with the correct JS MIME type. The
+    # mime.types shipped with nginx does not know .mjs, so default_type
+    # application/octet-stream would apply — browsers refuse that as a module
+    # script (the PDF.js worker falls back to a slow "fake worker").
+    #
+    # This is a REGEX location, and nginx tries those before every prefix
+    # location that is not `^~` — so it also catches a `.mjs` under `/api/`,
+    # and serves it from the static root instead of proxying it. That is why
+    # `/api/` below is `^~`: see the note there.
+    location ~ \.mjs$ {
+        default_type text/javascript;
+    }
+
+    # The entry document must NEVER be reused without asking. It names the
+    # hashed asset files of its build, so a browser that keeps a stale
+    # index.html keeps running the old app after a deploy — and without an
+    # explicit header nginx sends none, which leaves the browser free to cache
+    # heuristically (Last-Modified age / 10) and never revalidate. That is the
+    # whole "I deployed but I still see the old page" class of bug.
+    # An internal redirect from the fallback below re-enters location matching,
+    # so a deep link gets this header too.
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+    }
+
+    # The opposite for the build output: every file carries a content hash in
+    # its name, so a changed file is a different URL and the old one can be
+    # kept forever. (The unhashed pdf.js WASM lives under /pdfjs-wasm/ and is
+    # deliberately not covered.)
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # SPA history fallback: unknown routes serve index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Reverse-proxy the API to the backend.
+    #
+    # `^~` and not a plain prefix: a regex location wins over a prefix one, and
+    # the `.mjs` block above therefore swallowed every module the API serves.
+    # Since the PDF reader moved into the plugin (2026-08-23) its worker lives
+    # at /api/plugins/pdf/ui/pdf.worker.mjs, so that request was matched by the
+    # regex, looked for under the static root and answered 404 by nginx — the
+    # backend never saw it and pdf.js fell back to its fake worker on every
+    # report. `^~` stops regex matching for anything under /api/, which is the
+    # rule this location wants anyway: what the backend serves is the backend's
+    # to name, including its media types.
+    # Directory agents have a door of their own (the server on 8081 below);
+    # the UI port does not serve theirs, so a network policy can admit the
+    # agents' hosts there without admitting them here, and the other way round.
+    location ^~ /api/connect/ {
+        return 404;
+    }
+
+    location ^~ /api/ {
+        # Bulk import (/api/import/document) streams whole PDFs through here;
+        # the largest report is ~124 MB, so lift nginx's 1 MB default well clear.
+        client_max_body_size 256m;
+
+        proxy_pass         ${MPA_API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header   Host              $host;
+        proxy_set_header   X-Real-IP         $remote_addr;
+        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+
+        # Streaming (SSE) support for /api/agent: don't buffer, keep alive.
+        proxy_set_header   Connection        "";
+        proxy_buffering    off;
+        proxy_cache        off;
+        proxy_read_timeout 3600s;
+    }
+}
+
+# The directory agents' door (rust/dir-agent dials in over a WebSocket). It
+# serves /api/connect/ and nothing else.
+server {
+    listen       8081;
+    server_name  _;
+
+    location ^~ /api/connect/ {
+        proxy_pass         ${MPA_API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header   Upgrade           $http_upgrade;
+        proxy_set_header   Connection        "upgrade";
+        proxy_set_header   Host              $host;
+        proxy_set_header   X-Real-IP         $remote_addr;
+        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+        # An agent holds its connection for days and answers when asked.
+        proxy_read_timeout 1d;
+        proxy_send_timeout 1d;
+        # A file's bytes travel this way when the platform asks for them.
+        client_max_body_size 256m;
+        proxy_buffering    off;
+    }
+
+    location / {
+        return 404;
+    }
+}

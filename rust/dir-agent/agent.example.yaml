@@ -1,0 +1,109 @@
+# The directory agent, by example. Copy it, point the paths at real
+# directories, and start with `mpa-dir-agent --config agent.yaml`.
+#
+# `--config agent.yaml --once` prints what this file would offer and how many
+# files are in each of them, without connecting to anything. `--check` prints
+# what the `files:` rules below decide, per rule, in files and bytes.
+
+host: ws://127.0.0.1:8040
+# The name bindings are stored against. Give it one: a generated name means
+# every project bound to this machine is orphaned the next time it starts.
+instance: labor
+name: Labor (Prüfhalle)
+# "fast" hashes the size and the first and last 64 KiB; "full" reads every
+# byte, which is the only way to notice a change in the middle of a file whose
+# size did not move.
+hash: fast
+
+sources:
+  # A shelf of projects: every directory below this one is a project of its
+  # own, found as it appears. Read-only, and each appears in the corpus by
+  # itself.
+  - name: vorhaben
+    path: /srv/vorhaben
+    mode: container
+    create: auto
+    write: []
+    # Which files are mirrored, and what each is analysed for.
+    # `mirror: false` keeps a file out wherever the rule stands (and a
+    # directory, with everything below it, when the rule has no size
+    # condition). Among the `aspects` rules the LAST one that matches a file
+    # decides, as in a .gitignore. `aspects: [...]`
+    # mirrors it with that scope in place of its project's — a default the
+    # platform can change per file; `[]` is "analysed for nothing". A file no
+    # rule matches takes its project's scope.
+    files:
+      # Exports: the text layer and nothing more ...
+      - match: { path: "*/export/**" }
+        aspects: [minimal]
+      # ... except the summaries, which get everything.
+      - match: { path: "*/export/summary/**" }
+        aspects: ["*"]
+      # Large text files (logs, raw data dumps) are kept, but analysed for
+      # nothing: no full text, no vectors. Sizes take KB/MB/GB and KiB/MiB/GiB.
+      - match: { name: "*.txt", min_size: 20MB }
+        aspects: []
+      # Kept out entirely, whatever the rules above say. The agent has no
+      # built-in list: what is here is all of it.
+      - match: { name: _archiv }
+        mirror: false
+      - match: { name: ".git" }
+        mirror: false
+      - match: { name: ".svn" }
+        mirror: false
+      - match: { name: ".hg" }
+        mirror: false
+      - match: { name: "__pycache__" }
+        mirror: false
+      - match: { name: ".DS_Store" }
+        mirror: false
+      - match: { name: "Thumbs.db" }
+        mirror: false
+      - match: { name: "$RECYCLE.BIN" }
+        mirror: false
+      - match: { name: "System Volume Information" }
+        mirror: false
+      # Office lock files and editor swap files.
+      - match: { name: "~$*" }
+        mirror: false
+      - match: { name: "*.swp" }
+        mirror: false
+      - match: { name: "*~" }
+        mirror: false
+      - match: { name: ".~lock.*#" }
+        mirror: false
+    # What a project made from here is analysed FOR — the base it is created
+    # with. Leaving it out means "this share has no opinion", which is NOT the
+    # same as an empty list ("analyse it for nothing at all").
+    aspects: [minimal]
+    # The access group a project made from here is created in, by its name on
+    # the platform. Only a default at creation, like the aspects: afterwards
+    # the group belongs to the platform. Required with `create: auto`: left
+    # out, or a name the platform does not know, and no project is made — the
+    # platform has no default group.
+    group: Werkstoffprüfung
+
+  # One directory that IS one project, offered rather than created, and open
+  # for uploads — a folder people are meant to drop reports into.
+  - name: berichte
+    path: /srv/berichte
+    mode: project
+    label: Berichte 2026
+    create: manual
+    write: [upload]
+    aspects: [standard]
+    files:
+      - match: { name: ".git" }
+        mirror: false
+      - match: { name: "~$*" }
+        mirror: false
+    # And a share that really wants to keep deciding the base says so here.
+    # Without it the base belongs to the project once it exists, so that one
+    # line in this file cannot silently overwrite, at every reconnect, what
+    # somebody chose in the interface.
+    aspects_follow_source: false
+    # Whether the platform's regular pipeline runs pick a project made from
+    # here up at all. Also only a default at creation — afterwards it is
+    # switched in the interface. Off removes nothing and does not stop
+    # analysing one thing on request. Leaving it out means on.
+    analysis_enabled: false

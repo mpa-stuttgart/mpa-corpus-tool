@@ -1,0 +1,320 @@
+/* ---------------------------------------------------------------------------
+ * How a surface opens.
+ *
+ * Every overlay in this app used to carry its own chain of shadcn animation
+ * utilities, and they disagreed: the dialog ran 200 ms while the veil behind it
+ * ran 150 ms (so the box arrived over a backdrop that was still fading in),
+ * popovers and menus ran the library default of 150 ms with plain `ease`, and
+ * the fullscreen lightbox and the mention menu had no animation at all — they
+ * appeared. A surface that appears reads as a glitch rather than as a thing
+ * that opened, and five slightly different timings read as five products.
+ *
+ * So the motion lives here, once, as four ROLES. A surface names its role and
+ * says nothing about duration, easing or distance:
+ *
+ *   motion-veil      the dim behind a modal
+ *   motion-panel     a box in the middle of the screen (dialogs, the lightbox)
+ *   motion-anchored  something that grows out of the control that opened it
+ *                    (popovers, selects, menus)
+ *   motion-hint      a small label beside the pointer (tooltips)
+ *   motion-column    a column joining or leaving the workbench row — it has no
+ *                    veil, no anchor and no middle of the screen; what it has
+ *                    is neighbours that take its width, so it leaves in place
+ *                    and arrives off the edge it joins at
+ *   motion-stream    a row joining a streaming answer (2026-09-26): a research
+ *                    step, the answer's first line. It fades up by a nudge,
+ *                    slower than a hint — the eye is reading, not waiting for
+ *                    a control. The answer TEXT is not animated here: it is
+ *                    paced (lib/streamReveal), which is what lets one read along
+ *
+ * Three rules the roles encode:
+ *
+ * - Opening is slower than closing and eases OUT; closing eases IN. Arriving is
+ *   information the eye needs time to take in — where did this come from, what
+ *   is it covering. Leaving is not: a surface the user has dismissed must be
+ *   gone before they wonder whether the click registered.
+ * - Only `opacity` and `transform` move, so the compositor does the work.
+ *   Tailwind v4 writes centring as the separate `translate` property, so the
+ *   `transform` here does not fight `translate-x-[-50%]` on a dialog.
+ * - The enter fills BACKWARDS, never `forwards`. A transform left standing on
+ *   an open dialog makes it the containing block for `position: fixed`, and a
+ *   tooltip inside it would then anchor to the dialog instead of the viewport.
+ *   Only the exit fills forwards, and only because the element has to hold its
+ *   last frame until it is unmounted.
+ *
+ * And one rule that only exists BECAUSE there is now an exit: a surface on its
+ * way out stops taking the pointer. It is still in the DOM for the length of
+ * the animation, and a full-screen veil that keeps catching clicks for another
+ * 160 ms swallows the first click after a dismissal — the user closes the
+ * lightbox, clicks the thing they wanted, and nothing happens. Before this
+ * change the surfaces simply vanished, so the question never came up.
+ */
+
+:root {
+    /* Arriving decelerates hard into place; departing accelerates away. */
+    --motion-arrive: cubic-bezier(0.16, 1, 0.3, 1);
+    --motion-depart: cubic-bezier(0.4, 0, 1, 1);
+
+    --motion-panel-in: 240ms;
+    --motion-panel-out: 160ms;
+    --motion-anchored-in: 180ms;
+    --motion-anchored-out: 120ms;
+    --motion-hint-in: 130ms;
+    --motion-hint-out: 90ms;
+    /* Paired with CLOSE_EXIT_MS in stores/workbench.ts: the store holds the
+       column open for exactly this long, then flips the layout. The two have
+       to agree, so the number lives here and the store names the pairing. */
+    --motion-column-out: 150ms;
+    --motion-column-in: 340ms;
+
+    /* How far a surface travels and how much smaller it starts. Kept as tokens
+       rather than written into the keyframes because the reduced-motion block
+       below neutralises the movement by setting exactly these to nothing — one
+       place, instead of a second set of keyframes that has to stay in step. */
+    --motion-lift: 0.5rem;
+    --motion-nudge: 0.25rem;
+    --motion-shrink-panel: 0.97;
+    --motion-shrink-anchored: 0.96;
+    /* A column travels further than a surface opening in place — it is joining
+       a row, not lifting off the page — but not as far as it used to: 1.25rem
+       read as a shove. */
+    --motion-column-slide: 0.4rem;
+
+    /* A row that joins a streaming answer. Unhurried: it arrives while the
+       reader is reading the rows above it, and a row that snaps in pulls the
+       eye off the line it was on. */
+    --motion-stream-in: 280ms;
+}
+
+/* A reduced-motion reader gets the same timing and the same fade — what goes is
+   the travel and the scale. The surface still opens and closes rather than
+   blinking, which is what the animation was for. */
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --motion-lift: 0px;
+        --motion-nudge: 0px;
+        --motion-shrink-panel: 1;
+        --motion-shrink-anchored: 1;
+        --motion-column-slide: 0px;
+    }
+}
+
+@keyframes motion-veil-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes motion-veil-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes motion-panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(var(--motion-lift)) scale(var(--motion-shrink-panel));
+    }
+}
+
+@keyframes motion-panel-out {
+    to {
+        opacity: 0;
+        transform: translateY(calc(var(--motion-lift) * 0.5)) scale(var(--motion-shrink-panel));
+    }
+}
+
+/* The anchored keyframes read `--motion-slide-x/y`, which the role sets from
+   `data-side` — the side reka resolved AFTER collision handling, so a menu that
+   had to flip above its trigger slides down out of it rather than up into it. */
+@keyframes motion-anchored-in {
+    from {
+        opacity: 0;
+        transform: translate3d(var(--motion-slide-x, 0), var(--motion-slide-y, 0), 0)
+            scale(var(--motion-shrink-anchored));
+    }
+}
+
+@keyframes motion-anchored-out {
+    to {
+        opacity: 0;
+        transform: translate3d(var(--motion-slide-x, 0), var(--motion-slide-y, 0), 0)
+            scale(var(--motion-shrink-anchored));
+    }
+}
+
+/* No travel: a column does not go anywhere, it stops being there. Moving it
+   would fight the neighbours already easing into its width. */
+@keyframes motion-column-out {
+    to {
+        opacity: 0;
+        transform: scale(var(--motion-shrink-panel));
+    }
+}
+
+/* Arriving, a column DOES come from somewhere: it slides in off the edge it
+   joins at, so the row reads as having made room rather than as having always
+   looked like this. `--motion-slide-x` carries the direction, as in the
+   anchored role. */
+@keyframes motion-column-in {
+    from {
+        opacity: 0;
+        transform: translate3d(var(--motion-slide-x, 0), 0, 0);
+    }
+}
+
+@keyframes motion-stream-in {
+    from {
+        opacity: 0;
+        transform: translateY(var(--motion-nudge));
+    }
+}
+
+@keyframes motion-hint-in {
+    from {
+        opacity: 0;
+        transform: scale(var(--motion-shrink-anchored));
+    }
+}
+
+@keyframes motion-hint-out {
+    to {
+        opacity: 0;
+        transform: scale(var(--motion-shrink-anchored));
+    }
+}
+
+/* The dim behind a modal. Same duration as the panel it backs, which is the
+   whole point of it being a token: the two used to differ by 50 ms and the box
+   landed on a backdrop that had not finished arriving. */
+@utility motion-veil {
+    &[data-state="open"] {
+        animation: motion-veil-in var(--motion-panel-in) var(--motion-arrive) backwards;
+    }
+    &[data-state="closed"] {
+        animation: motion-veil-out var(--motion-panel-out) var(--motion-depart) forwards;
+        pointer-events: none;
+    }
+}
+
+/* A box in the middle of the screen. It rises slightly as it fades in, which is
+   what separates "this opened over the page" from "this replaced the page". */
+@utility motion-panel {
+    &[data-state="open"] {
+        animation: motion-panel-in var(--motion-panel-in) var(--motion-arrive) backwards;
+    }
+    &[data-state="closed"] {
+        animation: motion-panel-out var(--motion-panel-out) var(--motion-depart) forwards;
+        pointer-events: none;
+    }
+}
+
+/* Something that grows out of the control that opened it. The transform origin
+   is reka's, set by the surface itself, so the growth starts at the trigger —
+   that anchoring is what makes a menu read as belonging to the button rather
+   than as a card that appeared near it, and it is why this role needs no
+   per-side variants beyond the small nudge below. */
+@utility motion-anchored {
+    &[data-side="bottom"] {
+        --motion-slide-y: calc(var(--motion-nudge) * -1);
+    }
+    &[data-side="top"] {
+        --motion-slide-y: var(--motion-nudge);
+    }
+    &[data-side="left"] {
+        --motion-slide-x: var(--motion-nudge);
+    }
+    &[data-side="right"] {
+        --motion-slide-x: calc(var(--motion-nudge) * -1);
+    }
+    &[data-state="open"] {
+        animation: motion-anchored-in var(--motion-anchored-in) var(--motion-arrive) backwards;
+    }
+    &[data-state="closed"] {
+        animation: motion-anchored-out var(--motion-anchored-out) var(--motion-depart) forwards;
+        pointer-events: none;
+    }
+}
+
+/* A tooltip. No travel: it labels something the pointer is already on, so
+   movement would pull the eye off the thing being labelled. reka opens a
+   tooltip under three different state words depending on whether the group's
+   delay applied, and all three mean open. */
+@utility motion-hint {
+    &[data-state="instant-open"],
+    &[data-state="delayed-open"],
+    &[data-state="open"] {
+        animation: motion-hint-in var(--motion-hint-in) var(--motion-arrive) backwards;
+    }
+    &[data-state="closed"] {
+        animation: motion-hint-out var(--motion-hint-out) var(--motion-depart) forwards;
+        pointer-events: none;
+    }
+}
+
+/* The same four roles for surfaces this app opens itself — a `v-if` under a
+   <Transition>, where Vue drives the classes instead of reka's `data-state`.
+   Written as plain rules rather than utilities because Vue adds these class
+   names at runtime and there is nothing in the source for Tailwind to scan. */
+@layer components {
+    .motion-veil-enter-active {
+        animation: motion-veil-in var(--motion-panel-in) var(--motion-arrive) backwards;
+    }
+    .motion-veil-leave-active {
+        animation: motion-veil-out var(--motion-panel-out) var(--motion-depart) forwards;
+        pointer-events: none;
+    }
+    .motion-panel-enter-active {
+        animation: motion-panel-in var(--motion-panel-in) var(--motion-arrive) backwards;
+    }
+    .motion-panel-leave-active {
+        animation: motion-panel-out var(--motion-panel-out) var(--motion-depart) forwards;
+        pointer-events: none;
+    }
+    .motion-anchored-enter-active {
+        animation: motion-anchored-in var(--motion-anchored-in) var(--motion-arrive) backwards;
+    }
+    .motion-anchored-leave-active {
+        animation: motion-anchored-out var(--motion-anchored-out) var(--motion-depart) forwards;
+        pointer-events: none;
+    }
+    .motion-hint-enter-active {
+        animation: motion-hint-in var(--motion-hint-in) var(--motion-arrive) backwards;
+    }
+    .motion-hint-leave-active {
+        animation: motion-hint-out var(--motion-hint-out) var(--motion-depart) forwards;
+        pointer-events: none;
+    }
+    /* A column's farewell. Not a <Transition> and not a reka `data-state`: the
+       store keeps the column open while it plays (dismissColumn) and toggles
+       this one class. */
+    .motion-column-out {
+        animation: motion-column-out var(--motion-column-out) var(--motion-depart) forwards;
+        pointer-events: none;
+    }
+    /* And its arrival. This role said for a while that a column has no
+       entrance — the neighbours' width transition carries it — and meanwhile
+       three chat columns each carried their own copy of one: same keyframes
+       written out three times, 280 ms on a curve nothing else in the app uses,
+       while the exit above ran 150 ms on the house curve. Opening felt quicker
+       than closing and unlike everything else that opens, which is exactly the
+       "durcheinander" it was meant to prevent (2026-09-02). The
+       surface names the edge it joins at; how long, how far and which curve
+       are here. */
+    .motion-column-in-left,
+    .motion-column-in-right {
+        animation: motion-column-in var(--motion-column-in) var(--motion-arrive) backwards;
+    }
+    .motion-column-in-left {
+        --motion-slide-x: calc(var(--motion-column-slide) * -1);
+    }
+    .motion-column-in-right {
+        --motion-slide-x: var(--motion-column-slide);
+    }
+
+    /* A row joining a streaming answer (see motion-stream above). */
+    .motion-stream-in {
+        animation: motion-stream-in var(--motion-stream-in) var(--motion-arrive) backwards;
+    }
+}

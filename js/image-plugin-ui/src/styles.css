@@ -1,0 +1,45 @@
+/* The viewer's own stylesheet — Tailwind, built here, coloured by the host.
+ *
+ * A runtime-loaded module cannot join the host's Tailwind scan: that ran at the
+ * host's build time, when these files did not exist. So this package runs its
+ * own Tailwind over its own sources and ships the result, which the host
+ * attaches as a <link> when it loads the module.
+ *
+ * Two rules make that safe and make it look like the rest of the tool:
+ *
+ *   * NO PREFLIGHT. Only the theme and the utilities are imported. Preflight is
+ *     a global reset, and this stylesheet lands in the host's document — a
+ *     plugin that resets the host's typography is a plugin that redecorates the
+ *     application it was invited into.
+ *   * `@theme inline` over the HOST's variables. The tokens below are not
+ *     copies of the host's colours, they are references: `bg-card` compiles to
+ *     `var(--card)`, which the host sets on :root and changes on `.dark`. That
+ *     is the whole of dark-mode support in this plugin — there is no `dark:`
+ *     variant anywhere, because the values move underneath the utilities.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Only this package. The default scan would walk up to the workspace root and
+ * generate classes for files that are not in this bundle. */
+@source "./";
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-ring: var(--ring);
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+}

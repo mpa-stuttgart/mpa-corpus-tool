@@ -1,0 +1,50 @@
+# The database: the official Postgres 18 image with Tiger Data's
+# pg_textsearch (BM25 ranking, PostgreSQL License) built in. Everything else
+# the backend asks for (pg_trgm, unaccent) is contrib and already in the base.
+# Nothing in here is under a copyleft licence.
+#
+# The base is pinned by the digest of its multi-arch index (linux/amd64 and
+# linux/arm64 among others), so a build takes the platform of its host: the
+# 18.7-trixie build of 2026-11-26. Postgres 18, like the ParadeDB image it
+# replaces, with the same data directory (/var/lib/postgresql/18/docker), the
+# same user (postgres, 999) and the same Debian release (trixie, so the same
+# glibc collations): an existing data directory opens unchanged
+# (docs/develop/deployment.md, "Switching from ParadeDB").
+#
+# pg_textsearch has to be preloaded; the command line below does it and wins
+# over a shared_preload_libraries in an existing postgresql.conf.
+ARG BASE=postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+
+FROM ${BASE} AS build
+
+# The release tarball and its SHA-256, checked before anything is unpacked.
+ARG PG_TEXTSEARCH_VERSION=1.6.1
+ARG PG_TEXTSEARCH_SHA256=bf4770a05137419ff94e8bde451c28b7b08aa8d8aa195b3a0a0bc1cb95b62746
+
+# The server headers of exactly the server in the base (PG_VERSION is the
+# base image's), from the PGDG repository the base already lists.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl \
+        "postgresql-server-dev-${PG_MAJOR}=${PG_VERSION}" \
+    && rm -rf /var/lib/apt/lists/*
+
+# with_llvm=no: no JIT bitcode, which would need clang; the extension runs the
+# same without it.
+WORKDIR /src
+RUN curl -fsSL -o pg_textsearch.tar.gz \
+        "https://github.com/timescale/pg_textsearch/releases/download/v${PG_TEXTSEARCH_VERSION}/pg_textsearch-${PG_TEXTSEARCH_VERSION}.tar.gz" \
+    && echo "${PG_TEXTSEARCH_SHA256}  pg_textsearch.tar.gz" | sha256sum -c - \
+    && tar -xzf pg_textsearch.tar.gz --strip-components=1 \
+    && make -j"$(nproc)" with_llvm=no \
+    && make install with_llvm=no DESTDIR=/out \
+    && install -D -m 0644 LICENSE /out/usr/share/doc/pg-textsearch/LICENSE
+
+FROM ${BASE}
+
+COPY --from=build /out/ /
+
+# The base's entrypoint starts as root only to set up the data directory and
+# then runs Postgres as postgres (999); the chart runs the pod as 999 from the
+# start (postgres.podSecurityContext).
+CMD ["postgres", "-c", "shared_preload_libraries=pg_textsearch,pg_stat_statements"]

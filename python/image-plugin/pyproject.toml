@@ -1,0 +1,38 @@
+[project]
+name = "mpa-image-plugin"
+version = "0.1.0"
+license = "Apache-2.0"
+description = "Standalone image support for the MPA corpus platform, as a plugin"
+requires-python = ">=3.13"
+# Like `mpa-pdf-plugin`, the point of this package is what is NOT here: the
+# plugin SDK and a raster library, and neither `mpa-corpus-pipeline` nor
+# `mpa-corpus-app`. `tests/test_image_contract_only.py` reads the imports and
+# proves it.
+#
+# Pillow for the rasters (MIT-CMU; LittleCMS for colour profiles comes with
+# it) and resvg for SVG (resvg-py, MIT; resvg itself Apache-2.0 OR MIT) —
+# both permissive, where PyMuPDF, which did both until 2026-12-16, is
+# AGPL-3.0. resvg sets a drawing's text in the fonts installed on the machine
+# (`deploy/Dockerfile.image-plugin` installs Liberation and DejaVu).
+dependencies = [
+    "mpa-plugin-sdk",
+    "pillow>=13.0.0",
+    "resvg-py>=0.5.0",
+]
+
+[project.optional-dependencies]
+# What it takes to SERVE this plugin, which is not part of what the plugin is.
+service = [
+    "mpa-plugin-sdk[asgi]",
+    "uvicorn>=0.54",
+]
+
+[tool.uv.sources]
+mpa-plugin-sdk = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mpa_image_plugin"]

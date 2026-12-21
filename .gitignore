@@ -1,0 +1,49 @@
+# The report holdings, on a machine that has them: confidential, never into git
+Berichte-PDF/
+
+# Generated index and exports from the legacy sources (reproducible).
+# Only the top-level data/ (index) — NOT backend/data/ (data-layer code).
+/data/
+
+__pycache__/
+*.pyc
+.venv/
+
+# uv: the lock file (uv.lock) is checked in; the environment is not
+.uv/
+
+# Local backend overrides (MPA_OLLAMA_BASE etc.). .env.example is checked in.
+.env
+
+# design-sync: generated upload bundle for the Claude Design project
+# "MPA Hausstil" (config and notes live in .design-sync/, which IS committed)
+/ds-bundle/
+# Build products, not sources: a plugin's browser module is built from its npm
+# workspace (js/pdf-plugin-ui, js/image-plugin-ui, js/office-plugin-ui,
+# js/plaintext-plugin-ui) into the
+# python package that serves it. The image build does it
+# (deploy/Dockerfile.*-plugin), a local instance does it in watch mode
+# (scripts/dev.sh) — committing the artefact would mean reviewing a bundle and,
+# worse, shipping a stale one whenever somebody forgets the build.
+python/pdf-plugin/src/mpa_pdf_plugin/ui/
+python/image-plugin/src/mpa_image_plugin/ui/
+python/office-plugin/src/mpa_office_plugin/ui/
+python/plaintext-plugin/src/mpa_plaintext_plugin/ui/
+
+# Node lives at the ROOT since the JavaScript side became one npm workspace
+# (js/app, js/corpus-pipeline-editor and the plugin UIs hoist into it). Unanchored, so
+# the per-member trees a workspace still creates — a member's .vite cache, an
+# unhoistable binary — are covered too.
+node_modules/
+
+# Rust build products. `**` and not one level: a crate keeps its `target/` next
+# to its Cargo.toml (rust/dir-agent/target), and the day a second crate makes
+# rust/ a cargo workspace the shared one appears at rust/target — one rule that
+# covers both beats noticing the second the day 3 GB of it is in a diff.
+#
+# Cargo.lock IS committed, unlike a library's: these are programs, and what
+# they are built from should be the same on the build host as it is here.
+rust/**/target/
+
+# Claude Code local state (settings, worktrees, scratch manifests)
+.claude/

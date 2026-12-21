@@ -1,0 +1,22 @@
+MPA-Corpus {{ .Chart.AppVersion }} is installed as "{{ .Release.Name }}" in namespace {{ .Release.Namespace }}.
+
+The UI and /api: service {{ include "mpa.fullname" . }}-gateway, port {{ .Values.gateway.service.port }}{{ if eq .Values.gateway.service.type "NodePort" }} (NodePort {{ .Values.gateway.service.nodePort | default "assigned" }}){{ end }}.
+{{- if .Values.syncAgents.enabled }}
+Directory agents: service {{ include "mpa.fullname" . }}-agents, port {{ .Values.syncAgents.service.port }} (ws://<address>:<port> in the agent's config).
+{{- if not .Values.syncAgents.from }}
+  Note: syncAgents.from is empty, so no agent may connect yet.
+{{- end }}
+{{- end }}
+
+Sign in as "{{ .Values.backend.auth.adminUser }}" with the generated password:
+
+  kubectl -n {{ .Release.Namespace }} get secret {{ include "mpa.secretName" . }} -o jsonpath='{.data.admin-password}' | base64 -d
+
+{{- if .Values.networkPolicy.enabled }}
+
+The release is shielded: the backend reaches the LLM proxy and {{ len .Values.networkPolicy.backend.egress }} further rule(s); plugins reach only the backend.
+{{- end }}
+{{- if not .Values.llm.controlToken.existingSecret }}
+
+Note: llm.controlToken.existingSecret is empty. A model service that is asleep cannot be woken (the orchestrator answers 403); ready services work.
+{{- end }}

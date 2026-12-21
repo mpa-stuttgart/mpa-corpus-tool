@@ -1,0 +1,78 @@
+# The office plugin's converter (a HELPER, `mpa_plugin_sdk.helpers`): a Word,
+# PowerPoint or Excel 97–2003 file in, a .docx, .pptx or .xlsx out, by
+# LibreOffice.
+#
+# Its own image, and deliberately not the plugin's: LibreOffice is a very large
+# parser, the files it is handed are not ours, and the release runs this image
+# in a pod with NO network at all — reachable by the office plugin, able to
+# reach nobody, not even DNS (templates/networkpolicy.yaml). What a crafted
+# document can make LibreOffice do, it does in a box that holds the one file it
+# was given. The plugin's readers are not in here, and LibreOffice is not in
+# the plugin's image.
+#
+# Nothing to configure: the helper needs no secret and no address. What it may
+# spend per conversion is set by MPA_CONVERT_TIMEOUT_S, MPA_CONVERT_MEMORY_MB
+# and MPA_HELPER_PARALLEL (python/office-convert).
+
+# 3.13 because that is what the package asks for (requires-python >= 3.13).
+FROM python:3.13-slim
+
+# Writer, Impress and Calc without a desktop, and one font family with
+# Office's metrics so a document's layout survives the conversion. Nothing
+# recommended: no Java, no desktop integration, no other suite modules — less
+# code to parse with.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libreoffice-writer-nogui libreoffice-impress-nogui \
+        libreoffice-calc-nogui fonts-liberation2 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /uvx /bin/
+
+WORKDIR /app
+
+# Manifest + lock ONLY -> the dependency layer is keyed on them alone. uv
+# resolves every workspace member before it installs anything, so every
+# member's manifest has to be here even though only two end up installed.
+COPY pyproject.toml uv.lock ./
+COPY python/plugin-sdk/pyproject.toml python/plugin-sdk/
+COPY python/office-convert/pyproject.toml python/office-convert/
+COPY python/office-plugin/pyproject.toml python/office-plugin/
+COPY python/image-plugin/pyproject.toml python/image-plugin/
+COPY python/pdf-plugin/pyproject.toml python/pdf-plugin/
+COPY python/app/pyproject.toml python/app/
+COPY python/corpus-pipeline/pyproject.toml python/corpus-pipeline/
+COPY python/plaintext-plugin/pyproject.toml python/plaintext-plugin/
+
+RUN uv sync --frozen --no-dev --no-install-workspace \
+    --package mpa-office-convert --extra service
+ENV PATH="/app/.venv/bin:$PATH"
+
+COPY python/plugin-sdk/ python/plugin-sdk/
+COPY python/office-convert/ python/office-convert/
+RUN uv sync --frozen --no-dev --package mpa-office-convert --extra service
+
+# The proof, in the build: LibreOffice is here and the helper finds it, and
+# nothing of the platform or of the plugin came along.
+RUN python -c "import mpa_office_convert as c, sys; \
+    sys.exit('no soffice' if c.soffice() is None else 0); \
+    " && python -c "import mpa_office_convert, sys; \
+    bad = [m for m in sys.modules if m.split('.')[0] in \
+           ('mpa_corpus', 'backend', 'mpa_office_plugin', 'docx')]; \
+    sys.exit('the helper imported %s' % bad if bad else 0)"
+
+# Not root: the release runs it as 10001 with a read-only root filesystem and
+# /tmp mounted writable — where every conversion gets its own directory and
+# its own LibreOffice profile, removed afterwards.
+RUN useradd --uid 10001 --user-group --no-create-home --home-dir /tmp mpa
+USER 10001
+ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
+# Two malloc arenas, not 8 per core the node has: glibc gives every thread
+# that allocates at once an arena of its own and keeps what one has held, so
+# a slice's fresh thread pool on a many-core node left page buffers in hundreds
+# of arenas, and RSS climbed with nothing alive (docs/develop/deployment.md,
+# "Memory").
+ENV MALLOC_ARENA_MAX=2
+
+EXPOSE 8094
+CMD ["uvicorn", "mpa_office_convert:app", "--host", "0.0.0.0", "--port", "8094"]

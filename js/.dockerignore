@@ -1,0 +1,23 @@
+# Applies to the gateway build, whose context is this directory (the npm
+# workspace root — `docker build -f deploy/Dockerfile.gateway js`, see
+# scripts/release-images.sh). Docker reads the .dockerignore of
+# the context, so the repository root's does NOT apply here.
+#
+# node_modules is the point: 676 MB that the image installs itself from the
+# lockfile, and that would otherwise be streamed over the Docker socket on every
+# single build.
+node_modules
+**/node_modules
+
+# Build output — regenerated inside the image.
+app/dist
+app/dist-ssr
+
+# Design notes and local overrides; no image wants them.
+app/steps
+**/*.local
+.env
+.env.*
+!.env.example
+npm-debug.log*
+*.log

@@ -1,0 +1,23 @@
+{
+  "name": "mpa-corpus",
+  "private": true,
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "Workspace root for the JavaScript side: the web application, the pipeline editor package, the plugin SDK, the PDF, image, office and plain text plugin surfaces",
+  "workspaces": [
+    "*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace app",
+    "build": "npm run build --workspace app",
+    "preview": "npm run preview --workspace app",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1"
+  }
+}

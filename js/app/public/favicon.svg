@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Brand mark: a stack of reports under a magnifier - research across all
+       holdings, not one collection. The back sheet is the lighter tint so the
+       stack still reads at 16 px; the lens sits on the badge colour with a
+       white ring, which keeps it apart from the page it overlaps. Flat accent
+       badge on purpose - it carries the mark unchanged on light and dark tab
+       bars, so no dark-mode media query is needed. -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0078D4"/>
+  <rect x="21" y="9" width="25" height="32" rx="3" fill="#9CC9EE"/>
+  <rect x="13" y="15" width="26" height="35" rx="3" fill="#FFFFFF"/>
+  <path d="M18 24h14M18 30h12M18 36h7" stroke="#9CC9EE" stroke-width="3" stroke-linecap="round"/>
+  <path d="M47.5 46.5L53.5 52.5" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="41" cy="40" r="9" fill="#0078D4" stroke="#FFFFFF" stroke-width="4.5"/>
+</svg>

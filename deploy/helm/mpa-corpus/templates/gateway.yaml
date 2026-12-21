@@ -1,0 +1,150 @@
+{{- $g := .Values.gateway -}}
+{{- $fullname := include "mpa.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-gateway
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  replicas: {{ $g.replicas }}
+  selector:
+    matchLabels:
+      {{- include "mpa.selector" (list . "gateway") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mpa.labels" . | nindent 8 }}
+        app.kubernetes.io/component: gateway
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- include "mpa.podMeta" . | nindent 6 }}
+    spec:
+      {{- include "mpa.podCommon" . | nindent 6 }}
+      securityContext:
+        {{- toYaml $g.podSecurityContext | nindent 8 }}
+      containers:
+        - name: gateway
+          image: {{ include "mpa.image" (list . $g.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            # nginx resolves the upstream once at start, so it names the
+            # Service (a stable ClusterIP), never a pod.
+            - {name: MPA_API_UPSTREAM, value: {{ include "mpa.backendUrl" . | quote }}}
+          ports:
+            - {name: http, containerPort: {{ $g.port }}}
+            - {name: agents, containerPort: {{ .Values.syncAgents.port }}}
+          resources:
+            {{- toYaml $g.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          readinessProbe:
+            httpGet: {path: /index.html, port: http}
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: {path: /index.html, port: http}
+            periodSeconds: 60
+            failureThreshold: 5
+          volumeMounts:
+            # The image renders its config from a template at start and keeps
+            # its pid and temp files under /tmp; the root stays read-only.
+            - {name: conf, mountPath: /etc/nginx/conf.d}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: conf
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-gateway
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+  {{- with $g.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $g.service.type }}
+  {{- with $g.service.externalTrafficPolicy }}
+  externalTrafficPolicy: {{ . }}
+  {{- end }}
+  selector:
+    {{- include "mpa.selector" (list . "gateway") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $g.service.port }}
+      targetPort: http
+      {{- if and (eq $g.service.type "NodePort") $g.service.nodePort }}
+      nodePort: {{ $g.service.nodePort }}
+      {{- end }}
+{{- if .Values.syncAgents.enabled }}
+{{- $s := .Values.syncAgents.service }}
+---
+# The directory agents' door: the same gateway pods, a port that serves only
+# /api/connect/.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-agents
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+  {{- with $s.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $s.type }}
+  {{- with $s.externalTrafficPolicy }}
+  externalTrafficPolicy: {{ . }}
+  {{- end }}
+  selector:
+    {{- include "mpa.selector" (list . "gateway") | nindent 4 }}
+  ports:
+    - name: agents
+      port: {{ $s.port }}
+      targetPort: agents
+      {{- if and (eq $s.type "NodePort") $s.nodePort }}
+      nodePort: {{ $s.nodePort }}
+      {{- end }}
+{{- end }}
+{{- if .Values.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $fullname }}-gateway
+                port:
+                  name: http
+    {{- end }}
+{{- end }}

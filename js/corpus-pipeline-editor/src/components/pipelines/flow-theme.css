@@ -1,0 +1,225 @@
+/* Theme the canvas with the house tokens — VueFlow ships its own palette.
+ *
+ * Shared by every canvas that draws a graph: the editor, the runs page, and the
+ * host's own (the comparison planner). The styling therefore cannot depend on
+ * which of them mounted first, and none of the tokens are declared here — they
+ * belong to the host's theme, and this file is one of their readers.
+ *
+ * What it needs declared: --pipeline-edge (a connection has to be followable
+ * across the canvas, and the border grey that works as a 1 px hairline between
+ * list rows disappears as a 2 px line over a patterned background),
+ * --accent-blue for the selected edge, plus the usual --background,
+ * --foreground, --card, --border, --muted-foreground and --ring. */
+
+.vue-flow__edge-path {
+    stroke: var(--pipeline-edge);
+    stroke-width: 2;
+}
+.vue-flow__edge.selected .vue-flow__edge-path,
+.vue-flow__edge:hover .vue-flow__edge-path {
+    stroke: var(--accent-blue);
+}
+.vue-flow__arrowhead * {
+    fill: var(--pipeline-edge);
+    stroke: none;
+}
+/* No rules for `.vue-flow__edge-text`: no canvas here draws one (2026-09-04).
+ * A word on an edge is sized in CANVAS units, so it grows as the graph is
+ * zoomed out — on a nineteen-step pipeline the outcome names ended up larger
+ * than the cards they belonged to and lay across the neighbours. What they
+ * said was on the card anyway, at the anchor the line leaves by. */
+/* Round: the vendor theme is not loaded, and its default handle is a square. */
+.vue-flow__handle {
+    width: 9px;
+    height: 9px;
+    border-radius: 100%;
+    background: var(--pipeline-edge);
+    border: 2px solid var(--background);
+}
+.vue-flow__handle:hover {
+    background: var(--accent-blue);
+}
+/* What you can HIT is bigger than what is drawn, and it stays the same size on
+ * SCREEN rather than on the canvas: at the zoom that fits a long pipeline a
+ * 9 px dot is under four pixels wide, and starting a connection is the one
+ * gesture here that cannot be corrected by dragging a little further — it
+ * simply does not begin.
+ *
+ * `--pipeline-zoom` is set by each canvas from its own viewport. Without it —
+ * a canvas that does not publish one — the area is the size it has at zoom 1,
+ * which is the size it should have there anyway.
+ *
+ * It grows OUTWARD and sideways only: the height stays one port row. Outcomes
+ * are stacked about nineteen units apart, and an area tall enough to reach its
+ * neighbour would draw a connection from the wrong port, which is a silent
+ * wrong answer that no amount of easier aiming is worth. */
+.vue-flow__handle::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: max(9px, calc(24px / var(--pipeline-zoom, 1)));
+    height: 18px;
+    border-radius: 9999px;
+}
+.vue-flow__handle-right::after {
+    left: 50%;
+    transform: translate(-30%, -50%);
+}
+.vue-flow__handle-left::after {
+    right: 50%;
+    transform: translate(30%, -50%);
+}
+/* The connection line while dragging a new edge — without the vendor theme it
+ * would otherwise be invisible. */
+.vue-flow__connectionline path {
+    stroke: var(--accent-blue);
+    stroke-width: 2;
+}
+
+/* The grip on each movable segment of a connection: a short bar lying along the
+ * segment, drawn only while the edge is under the pointer or selected, so a
+ * graph at rest stays a graph and not a field of handles. The cursor states
+ * which way it goes — a segment only ever moves along its own normal. */
+.pipeline-grip {
+    fill: var(--accent-blue);
+    fill-opacity: 0.55;
+    stroke: var(--background);
+    stroke-width: 1;
+    pointer-events: all;
+}
+.pipeline-grip:hover {
+    fill-opacity: 1;
+}
+.pipeline-grip.is-horizontal {
+    cursor: ns-resize;
+}
+.pipeline-grip.is-vertical {
+    cursor: ew-resize;
+}
+/* The same bargain as the handle: the bar is small because a big one would
+ * clutter the line, so what takes the pointer is a transparent area around it
+ * that keeps its size on screen. */
+.pipeline-grip-hit {
+    fill: transparent;
+    pointer-events: all;
+}
+.pipeline-grip-hit.is-horizontal {
+    cursor: ns-resize;
+}
+.pipeline-grip-hit.is-vertical {
+    cursor: ew-resize;
+}
+/* The ends of an edge can be dragged onto another port. VueFlow leaves those
+ * anchors fully transparent — the only hint is the cursor, which nobody finds.
+ * They become visible with the edge they belong to.
+ *
+ * This one is NOT sized against `--pipeline-zoom` like the handles and the
+ * grips, and that is the difference between a hit area and a mark: the anchor
+ * is DRAWN at its radius, so a radius held constant on screen paints a blue
+ * moon over the card it points at. It stays in canvas units and shrinks with
+ * the drawing. */
+.vue-flow__edge:hover .vue-flow__edgeupdater,
+.vue-flow__edge.selected .vue-flow__edgeupdater {
+    fill: var(--accent-blue);
+    fill-opacity: 0.35;
+    stroke: var(--accent-blue);
+    stroke-width: 1.5;
+}
+/* Items travelling a connection (runs page only, see RoutedEdge). A dot is a
+ * little brighter than its line so it reads as something ON the line rather
+ * than as a thicker line; on the step the worker is in right now it takes the
+ * accent colour, which is the same signal the node card carries. */
+.pipeline-flow-dot {
+    fill: var(--pipeline-edge);
+    pointer-events: none;
+}
+.pipeline-flow-dot.is-hot {
+    fill: var(--accent-blue);
+}
+
+/* Work that cannot get into the step at the end of the line: a queue standing
+ * in front of it. Ringed and breathing, so it reads as "waiting" rather than as
+ * a dot that happens to sit still; red once the pile is finally failed, because
+ * that one does not clear itself. */
+.pipeline-flow-dot.is-stuck {
+    fill: var(--foreground);
+    stroke: var(--background);
+    stroke-width: 1.5;
+    animation: pipeline-stuck-pulse 2s ease-in-out infinite;
+}
+.pipeline-flow-dot.is-stuck.is-severe {
+    fill: var(--destructive);
+}
+/* The packet that ran up behind the queue and holds there. */
+.pipeline-flow-dot.is-held {
+    fill: var(--foreground);
+    opacity: 0.75;
+}
+@keyframes pipeline-stuck-pulse {
+    0%, 100% {
+        opacity: 1;
+        r: 4;
+    }
+    50% {
+        opacity: 0.6;
+        r: 3.4;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pipeline-flow-dot.is-stuck {
+        animation: none;
+    }
+}
+
+/* The step that is computing right now. The ring breathes rather than blinks:
+ * this canvas can stay open on a wall screen for hours. */
+.pipeline-node-running {
+    animation: pipeline-node-pulse 2.4s ease-in-out infinite;
+}
+@keyframes pipeline-node-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 2px var(--accent-blue);
+    }
+    50% {
+        box-shadow: 0 0 0 5px color-mix(in oklch, var(--accent-blue) 30%, transparent);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pipeline-node-running {
+        animation: none;
+        box-shadow: 0 0 0 2px var(--accent-blue);
+    }
+}
+
+/* The class is doubled to beat `@vue-flow/minimap`'s own
+ * `.vue-flow__minimap { background-color: #fff }`, which has the same
+ * specificity — so which of the two wins came down to the order the browser
+ * happened to receive the chunks in. On the editor's route ours arrives last
+ * and the panel is a card; on a route where the vendor chunk arrives last the
+ * panel is a white rectangle, in dark mode too. `background-color` and not the
+ * `background` shorthand for the same reason: the two must be the same
+ * property, or one keeps silently painting over the other. */
+.vue-flow__minimap.vue-flow__minimap {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+/* The two things drawn INSIDE it. VueFlow paints both with fixed light greys
+ * (`rgb(240,240,240,.6)` for the mask, `#e2e2e2` for a node) — presentation
+ * attributes, so a rule here wins without touching a prop, and one rule serves
+ * all three canvases.
+ *
+ * Fixed light greys are wrong in a dark theme, and not merely pale: the mask
+ * covers everything OUTSIDE the viewport, so a light mask over a dark card
+ * turns the un-viewed part into a bright frame around the part being looked
+ * at. That inverts what the mask is for. Mixed from --muted it dims in a light
+ * theme and darkens in a dark one, which is the same statement in both. */
+.vue-flow__minimap-mask {
+    fill: color-mix(in oklch, var(--muted) 70%, transparent);
+    stroke: none;
+}
+.vue-flow__minimap-node {
+    fill: color-mix(in oklch, var(--foreground) 16%, transparent);
+    stroke: none;
+}

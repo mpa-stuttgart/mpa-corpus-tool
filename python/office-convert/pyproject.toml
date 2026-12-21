@@ -1,0 +1,28 @@
+[project]
+name = "mpa-office-convert"
+version = "0.1.0"
+license = "Apache-2.0"
+description = "The office plugin's converter: an Office 97–2003 file in, its OOXML package out, in a box"
+requires-python = ">=3.13"
+# A HELPER of the office plugin, not a plugin: it holds no secret, reaches no
+# host, and runs where the deployment gives it no network at all
+# (`mpa_plugin_sdk.helpers`). Its image is LibreOffice and this package; the
+# plugin's readers are not in it, and nothing of it is in the plugin's image.
+dependencies = [
+    "mpa-plugin-sdk[asgi]",
+]
+
+[project.optional-dependencies]
+service = [
+    "uvicorn>=0.54",
+]
+
+[tool.uv.sources]
+mpa-plugin-sdk = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mpa_office_convert"]

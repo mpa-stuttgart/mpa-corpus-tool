@@ -1,0 +1,246 @@
+{{- /*
+The shield. Every pod of the release is selected by a deny-all policy; the
+policies after it are the only openings. Policies are additive, so an opening
+here is the complete list of what may pass:
+
+  gateway   in:  UI port from networkPolicy.ingress.from (any if empty),
+                 agent port from syncAgents.from (no one if empty)
+            out: backend
+  backend   in:  gateway, plugins (they fetch bytes back with their secret),
+                 networkPolicy.backend.ingress
+            out: postgres, rustfs, plugins, the LLM proxy,
+                 networkPolicy.backend.egress
+  plugin    in:  backend
+            out: backend, its own helpers, plugins.<id>.egress
+  helper    in:  its plugin
+            out: nothing, not even DNS
+  postgres  in:  backend
+  rustfs    in:  backend
+  all       out: DNS, except the helpers
+*/ -}}
+{{- if .Values.networkPolicy.enabled }}
+{{- $np := .Values.networkPolicy -}}
+{{- $fullname := include "mpa.fullname" . -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-deny-all
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "mpa.releaseSelector" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-dns
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+spec:
+  # A helper resolves no name: a name server is a way out, and a crafted file
+  # that took over a converter could spell what it found into queries.
+  podSelector:
+    matchLabels:
+      {{- include "mpa.releaseSelector" . | nindent 6 }}
+    matchExpressions:
+      - {key: app.kubernetes.io/component, operator: NotIn, values: [plugin-helper]}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- toYaml $np.dns.to | nindent 8 }}
+      ports:
+        {{- toYaml $np.dns.ports | nindent 8 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-gateway
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "mpa.selector" (list . "gateway") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: {{ .Values.gateway.port }}}
+      {{- with $np.ingress.from }}
+      from:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- if and .Values.syncAgents.enabled .Values.syncAgents.from }}
+    - ports:
+        - {protocol: TCP, port: {{ .Values.syncAgents.port }}}
+      from:
+        {{- toYaml .Values.syncAgents.from | nindent 8 }}
+    {{- end }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list . "backend") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: {{ .Values.backend.port }}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-backend
+  labels:
+    {{- include "mpa.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "mpa.selector" (list . "backend") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list . "gateway") | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list . "plugin") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: {{ .Values.backend.port }}}
+    {{- range $np.backend.ingress }}
+    - {{- toYaml . | nindent 6 }}
+    {{- end }}
+  egress:
+    {{- if .Values.postgres.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list . "postgres") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: 5432}
+    {{- end }}
+    {{- if .Values.rustfs.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list . "rustfs") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: 9000}
+    {{- end }}
+    {{- range $id, $p := .Values.plugins }}
+    {{- if $p.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list $ "plugin") | nindent 14 }}
+              mpa-corpus/plugin: {{ $id }}
+      ports:
+        - {protocol: TCP, port: {{ $p.port }}}
+    {{- end }}
+    {{- end }}
+    # The LLM proxy: the only route to a model.
+    - to:
+        {{- toYaml $np.llmProxy.to | nindent 8 }}
+      ports:
+        {{- toYaml $np.llmProxy.ports | nindent 8 }}
+    {{- range $np.backend.egress }}
+    - {{- toYaml . | nindent 6 }}
+    {{- end }}
+{{- range $id, $p := .Values.plugins }}
+{{- if $p.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-{{ $id }}-plugin
+  labels:
+    {{- include "mpa.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "mpa.selector" (list $ "plugin") | nindent 6 }}
+      mpa-corpus/plugin: {{ $id }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list $ "backend") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: {{ $p.port }}}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list $ "backend") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: {{ $.Values.backend.port }}}
+    {{- range $name, $h := $p.helpers }}
+    {{- if $h.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list $ "plugin-helper") | nindent 14 }}
+              mpa-corpus/plugin: {{ $id }}
+              mpa-corpus/helper: {{ $name }}
+      ports:
+        - {protocol: TCP, port: {{ $h.port }}}
+    {{- end }}
+    {{- end }}
+    {{- range $p.egress }}
+    - {{- toYaml . | nindent 6 }}
+    {{- end }}
+{{- range $name, $h := $p.helpers }}
+{{- if $h.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "mpa.helperHost" (list $ $id $name) }}-helper
+  labels:
+    {{- include "mpa.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "mpa.selector" (list $ "plugin-helper") | nindent 6 }}
+      mpa-corpus/plugin: {{ $id }}
+      mpa-corpus/helper: {{ $name }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list $ "plugin") | nindent 14 }}
+              mpa-corpus/plugin: {{ $id }}
+      ports:
+        - {protocol: TCP, port: {{ $h.port }}}
+  egress: []
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- range $component, $port := dict "postgres" 5432 "rustfs" 9000 }}
+{{- if (index $.Values $component).enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-{{ $component }}
+  labels:
+    {{- include "mpa.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "mpa.selector" (list $ $component) | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "mpa.selector" (list $ "backend") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: {{ $port }}}
+  egress: []
+{{- end }}
+{{- end }}
+{{- end }}

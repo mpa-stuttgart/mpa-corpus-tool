@@ -1,0 +1,215 @@
+/* ---------------------------------------------------------------------------
+ * What a guided tour looks like.
+ *
+ * driver.js ships a complete sheet of its own: white box, Helvetica, its own
+ * radius, its own grey buttons, its own fade. All of it is reasonable and none
+ * of it is this application — in dark mode it is a white card with black text
+ * over a dark page, which is not a small mismatch but a broken surface.
+ *
+ * So the library's sheet is imported first (index.css) and answered here, in
+ * the house tokens, once. Two rules govern what follows:
+ *
+ * - Colours come from the theme variables, never from a literal. That is what
+ *   makes the tour follow the theme switch instead of needing a second palette.
+ * - The opening comes from motion.css, not from the library. `motion-veil` for
+ *   the dim, `motion-anchored` for the box that grows out of the thing it is
+ *   about — the same two roles every other overlay in the application names.
+ *   Keeping driver's `animate: true` is deliberate all the same: the stage
+ *   sliding from one control to the next is the part that makes a tour read as
+ *   one movement, and it is not a surface opening.
+ *
+ * Not in a @layer: the library's rules are unlayered, and a layered rule loses
+ * to an unlayered one no matter how specific it is.
+ */
+
+/* The z-band, written down because there are now two overlay heights and the
+   difference is the whole reason a tour can explain a dialog.
+
+   The application's overlays — dialogs, popovers, menus — live at z-50. The tour has to sit on BOTH sides of that:
+
+   - the dim goes UNDER them, over the page. A dialog the tour is about stays
+     lit and stays itself; only the page behind it goes quiet.
+   - the box goes OVER them, because there is nothing it could be behind. A
+     step explaining a control inside a dialog whose text the dialog covers is
+     a step that does not exist.
+
+   driver.js writes 10000 on the overlay as an inline style and 1000000000 on
+   the popover in its sheet, which is a band of its own next to the house's.
+   The inline one needs !important; the sheet one does not. */
+:root {
+    --z-tour-veil: 45;
+    --z-tour-popover: 60;
+}
+
+.driver-overlay {
+    z-index: var(--z-tour-veil) !important;
+}
+
+.driver-popover {
+    z-index: var(--z-tour-popover);
+    /* The library's `all: unset` wipes the inherited font, so the family has to
+       be named again — as the page's own, which is what `unset` took away. */
+    font-family: inherit;
+    color: var(--popover-foreground);
+    background-color: var(--popover);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 2px);
+    box-shadow: var(--sheet-shadow);
+    max-width: 20rem;
+    padding: 0.875rem 1rem;
+}
+
+.driver-popover-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.35;
+    /* Room for the close button in the corner, so a two-line title does not
+       run under it. */
+    padding-right: 1.5rem;
+}
+
+.driver-popover-description {
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+    /* Nothing scrolls here until a step is capped: a window too short to hold
+       the box beside the thing it explains makes lib/tour/driver.ts write a
+       `max-height` on this element, and the text is the part that gives way. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.driver-popover-title[style*="block"] + .driver-popover-description {
+    margin-top: 0.375rem;
+}
+
+.driver-popover-close-btn {
+    color: var(--muted-foreground);
+    width: 1.75rem;
+    height: 1.5rem;
+    font-size: 1rem;
+    transition: color 150ms;
+}
+
+.driver-popover-close-btn:hover,
+.driver-popover-close-btn:focus {
+    color: var(--foreground);
+}
+
+.driver-popover-footer {
+    margin-top: 0.875rem;
+    gap: 0.5rem;
+}
+
+.driver-popover-progress-text {
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+}
+
+/* The two navigation buttons are the house's `outline` and `default` sizes —
+   written out rather than @applied, because the library resets them with
+   `all: unset` and a utility would land under that reset in the cascade. */
+.driver-popover-footer-btn {
+    color: var(--foreground);
+    background-color: var(--background);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 4px);
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.4;
+    transition: background-color 150ms, color 150ms;
+}
+
+.driver-popover-footer-btn:hover,
+.driver-popover-footer-btn:focus {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+}
+
+/* The last button of the row is the one that carries the tour forward. */
+.driver-popover-navigation-btns button:last-child {
+    color: var(--primary-foreground);
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+
+.driver-popover-navigation-btns button:last-child:hover,
+.driver-popover-navigation-btns button:last-child:focus {
+    background-color: color-mix(in oklab, var(--primary) 90%, transparent);
+    color: var(--primary-foreground);
+}
+
+.driver-popover-footer-btn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/* The arrow is a border trick, so its colour is the box's ground and it has to
+   be named per side. */
+.driver-popover-arrow-side-left {
+    border-left-color: var(--popover);
+}
+.driver-popover-arrow-side-right {
+    border-right-color: var(--popover);
+}
+.driver-popover-arrow-side-top {
+    border-top-color: var(--popover);
+}
+.driver-popover-arrow-side-bottom {
+    border-bottom-color: var(--popover);
+}
+
+/* How it opens: the house's two roles, not the library's 400 ms fade. Written
+   as plain animations because driver.js sets these class names itself and
+   there is no source for Tailwind to scan. */
+.driver-fade .driver-overlay {
+    animation: motion-veil-in var(--motion-panel-in) var(--motion-arrive) backwards;
+}
+
+.driver-fade .driver-popover {
+    animation: motion-anchored-in var(--motion-anchored-in) var(--motion-arrive) backwards;
+}
+
+/* A box that is still being placed is not shown at all.
+
+   Between the start of a step and the moment everything it stands on has
+   stopped moving — the stage sliding over from the last step, the browser
+   scrolling the anchor into view, the alignment of an anchor taller than its
+   column — the box is built, measured and moved several times, and none of
+   that is anything a reader should have to watch happen. So it waits here,
+   present and invisible, until lib/tour/driver.ts takes the class off; the
+   opening above then belongs to the moment it is placed rather than to the
+   moment it was built.
+
+   After the rule that gives it that opening, and with the same specificity:
+   whichever comes last wins, and while this class is on, none is wanted. */
+.driver-popover.tour-placing {
+    opacity: 0;
+    pointer-events: none;
+    animation: none;
+}
+
+/* — and it opens with the fade alone. `motion-anchored` normally starts a
+   surface four per cent small as well, which is right for every surface the
+   application positions itself and wrong for this one: driver.js measures the
+   popover with `getBoundingClientRect()` in the frame in which it starts it,
+   and a transform is part of that measurement. It therefore placed a box four
+   per cent shorter than the one it went on to show, and the step about the
+   composer's doors came to rest on top of them.
+
+   Switched off through the token the reduced-motion block already uses, so the
+   role stays the role and only the scale goes. */
+.driver-popover {
+    --motion-shrink-anchored: 1;
+}
+
+/* Whatever the tour is pointing at is fully visible while it is pointed at.
+   The agent's action bar sits at 70 % until the turn is hovered, and a tour
+   explaining it puts a dark veil around three faded icons with the pointer
+   nowhere near them. Unlayered, so it beats the `opacity-70` utility without
+   an `!important` (see the note at the top of this file). */
+.driver-active-element {
+    opacity: 1;
+}

@@ -1,0 +1,125 @@
+# Backend image (only /api/*). Dependencies and start via uv.
+
+# --- The application --------------------------------------------------------
+# 3.13 because that is what uv.lock asks for: the workspace holds the plugin
+# members (requires-python >= 3.13) and a lock has ONE Python requirement for
+# all of them. On 3.12 "uv sync --frozen" refuses before it installs anything.
+FROM python:3.13-slim
+
+# Pull uv from the official distroless image (no pip bootstrap needed). Pinned
+# like every other image, so a uv release reaches the build only when the pin
+# moves (the plugin and helper images use the same version).
+COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /uvx /bin/
+
+WORKDIR /app
+
+# No Tesseract: its last claimant here, the `tesseract_regions` engine of
+# `layout.paddle`, went to the PDF plugin with the layout steps (2026-08-25),
+# and no backend code starts a program. The plugin's image carries its own.
+
+# Manifest + lock ONLY -> the dependency layer is keyed on them alone.
+#
+# The source used to be copied in here as well, one line above the install, and
+# that made every code change reinstall the whole environment: psycopg, mlflow,
+# langchain and the rest, on a four-core VM, for a one-line fix. Docker
+# invalidates a layer and everything after it, so the order IS the build time.
+# The source now comes after the install, and a code-only build reuses it.
+COPY pyproject.toml uv.lock ./
+
+# The root manifest is the WORKSPACE now and carries no dependencies of its
+# own; the application's live in python/app and the engine's in
+# python/corpus-pipeline. uv resolves every member before it installs anything,
+# so both manifests have to be here. Only the manifests — the sources arrive
+# with the code below, so a code change does not invalidate the layer beneath.
+COPY python/app/pyproject.toml python/app/
+COPY python/corpus-pipeline/pyproject.toml python/corpus-pipeline/
+
+# The postgres and s3 extras go into the image: in the deploy the blob store is
+# rustfs/S3 and the index optionally Postgres. Both clients are imported
+# lazily — unused they do no harm. The tracing extra likewise: without
+# MLFLOW_TRACKING_URI backend/tracing.py stays a no-op despite the installed SDK,
+# with a URI the image traces without a rebuild. agent-postgres puts the
+# LangGraph Postgres checkpointer next to the Postgres index — without it the
+# agent silently checkpointed into a SQLite file INSIDE the container, and every
+# thread (including pending release gates) died with each redeploy. --frozen:
+# exactly per uv.lock, no re-resolve.
+#
+# --package mpa-corpus-app: the application and what it needs (the engine,
+# mpa-corpus-pipeline), not the workspace. Without it uv installs the
+# third-party dependencies of EVERY member, and the backend shipped PyMuPDF
+# (AGPL), pdfplumber, python-docx, python-pptx, Pillow and the rest of the
+# plugins' libraries without importing one of them. The plugin images use the
+# same line for their own member.
+#
+# --no-install-workspace: no workspace member is built here, only the
+# third-party dependencies. The members' sources are not in the image at this
+# point, and this layer must not depend on them.
+RUN uv sync --frozen --no-dev --no-install-workspace --package mpa-corpus-app \
+    --extra postgres --extra s3 --extra tracing --extra agent-postgres
+ENV PATH="/app/.venv/bin:$PATH"
+
+# The code last: this is the layer that changes on every deploy. tools/ rides
+# along for the operational scripts that need the live DB env (seeding a
+# pipeline, exporting a graph) — run via `kubectl exec` into the backend pod.
+COPY python/ python/
+COPY tools/ tools/
+
+# The workspace members into the venv, now that their sources are there.
+# Editable, exactly as uv.lock records them (source = { editable = "python/app" }
+# and "python/corpus-pipeline"): this links the directories rather than copying
+# them, which is why they have to stay in the image — and it is what makes
+# `backend` importable for the CMD below, since /app is no longer the package's
+# parent. Seconds, because every third-party dependency is installed above.
+#
+# --package mpa-corpus-app again, so that the members are exactly the app and
+# the engine: no plugin, no plugin SDK, no helper. A plugin is a SERVICE, and
+# this is not one (deploy/Dockerfile.pdf-plugin, .image-plugin, .office-plugin
+# and .plaintext-plugin are). Importable here they would be a standing
+# invitation to reach for one directly some afternoon, and the boundary the
+# whole plugin contract exists to prove would go quietly.
+RUN uv sync --frozen --no-dev --package mpa-corpus-app \
+    --extra postgres --extra s3 --extra tracing --extra agent-postgres
+
+# Lint gate, after the source is in: the undefined-name family only (the
+# selection lives in [tool.ruff.lint] in pyproject.toml). 0.11.0 shipped three
+# names that the packaging refactor rewrote at the import but not at the call
+# site — the image built green and the pipeline worker crash-looped there.
+# No test covers every branch, a lint does. Pinned version, so a ruff release
+# cannot change what this build accepts.
+RUN uvx ruff@0.17.6 check python/ tools/
+
+# Telemetry guards additionally in the image: mlflow 3.14 deadlocks on import
+# between the telemetry thread and the main thread. backend/tracing.py sets them
+# before the mlflow import as well (setdefault) — they stand here so they also
+# apply to every other entry point into the container.
+ENV MLFLOW_DISABLE_TELEMETRY=true \
+    DO_NOT_TRACK=true
+
+# The backend serves ONLY /api/* — the static UI comes from the gateway image.
+# Storage, models and secrets come from the environment; the Helm chart
+# (deploy/helm/mpa-corpus) sets every one of them, so the image carries no
+# address of its own.
+
+# Not root: the release runs it as 10001 with a read-only root filesystem,
+# /tmp and /app/data mounted writable. /scratch is for a mount on disk where
+# /tmp is memory (Compose's tmpfs): a large upload on its way to the store.
+RUN useradd --uid 10001 --user-group --no-create-home --home-dir /tmp mpa \
+    && mkdir -p /app/data /scratch && chown mpa:mpa /app/data /scratch
+USER 10001
+ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
+# Two malloc arenas, not 8 per core the node has: glibc gives every thread
+# that allocates at once an arena of its own and keeps what one has held, so
+# a slice's fresh thread pool on a many-core node left page buffers in hundreds
+# of arenas, and RSS climbed with nothing alive (docs/develop/deployment.md,
+# "Memory").
+ENV MALLOC_ARENA_MAX=2
+
+# No WebSocket pings from uvicorn, for every entry point (the chart sets its
+# own command): the agent channel at /api/connect/ keeps itself alive and
+# counts silence only while the host reads (MPA_CONNECT_KEEPALIVE). The
+# server's pong deadline ran on while the host held the socket on purpose,
+# and closed a back-pressured channel as a dead peer.
+ENV UVICORN_WS_PING_INTERVAL=0
+
+EXPOSE 8040
+CMD ["uvicorn", "backend.api:app", "--host", "0.0.0.0", "--port", "8040"]

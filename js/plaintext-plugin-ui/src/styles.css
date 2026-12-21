@@ -1,0 +1,182 @@
+/* The viewer's own stylesheet — Tailwind, built here, coloured by the host.
+ *
+ * A runtime-loaded module cannot join the host's Tailwind scan: that ran at the
+ * host's build time, when these files did not exist. So this package runs its
+ * own Tailwind over its own sources and ships the result, which the host
+ * attaches as a <link> when it loads the module.
+ *
+ * Two rules make that safe and make it look like the rest of the tool:
+ *
+ *   * NO PREFLIGHT. Only the theme and the utilities are imported. Preflight is
+ *     a global reset, and this stylesheet lands in the host's document — a
+ *     plugin that resets the host's typography is a plugin that redecorates the
+ *     application it was invited into.
+ *   * `@theme inline` over the HOST's variables. The tokens below are not
+ *     copies of the host's colours, they are references: `bg-card` compiles to
+ *     `var(--card)`, which the host sets on :root and changes on `.dark`. That
+ *     is the whole of dark-mode support in this plugin — there is no `dark:`
+ *     variant anywhere, because the values move underneath the utilities.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Only this package. The default scan would walk up to the workspace root and
+ * generate classes for files that are not in this bundle. */
+@source "./";
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-ring: var(--ring);
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+}
+
+/* Scrolling without the operating system's bar — the PDF reader's utility,
+ * declared again because this stylesheet is built on its own. */
+@utility scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* The lines of a text file: a gutter with the line number, the line beside
+ * it, kept as it is (no wrapping of its spaces away, but a long line wraps
+ * rather than widening the column). Plain CSS: the build prefixes every
+ * selector with the plugin's scope. */
+.mpa-plaintext-scroll {
+    overflow-anchor: none;
+}
+
+.mpa-plaintext-line {
+    display: flex;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+}
+
+.mpa-plaintext-gutter {
+    flex: none;
+    width: 4.5rem;
+    padding-right: 0.75rem;
+    text-align: right;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+}
+
+.mpa-plaintext-code {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-right: 0.75rem;
+}
+
+.mpa-plaintext-cited {
+    background: color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
+/* The PDF reader's highlighter (yellow-400), not the house amber: that colour
+ * says "this left the house", and a file of the holdings never did. */
+.mpa-plaintext-line mark,
+.mpa-plaintext-md mark {
+    background: rgb(250 204 21 / 0.4);
+    color: inherit;
+    border-radius: 2px;
+}
+
+/* Markdown, drawn with the host's colours and nothing of its reset. */
+.mpa-plaintext-md {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.mpa-plaintext-md > * + * {
+    margin-top: 0.75em;
+}
+
+.mpa-plaintext-md h1,
+.mpa-plaintext-md h2,
+.mpa-plaintext-md h3,
+.mpa-plaintext-md h4,
+.mpa-plaintext-md h5,
+.mpa-plaintext-md h6 {
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.mpa-plaintext-md h1 { font-size: 1.4em; }
+.mpa-plaintext-md h2 { font-size: 1.25em; }
+.mpa-plaintext-md h3 { font-size: 1.1em; }
+
+.mpa-plaintext-md ul { list-style: disc; padding-left: 1.5em; }
+.mpa-plaintext-md ol { list-style: decimal; padding-left: 1.5em; }
+.mpa-plaintext-md li + li { margin-top: 0.25em; }
+
+.mpa-plaintext-md blockquote {
+    border-left: 3px solid var(--border);
+    padding-left: 0.75em;
+    color: var(--muted-foreground);
+}
+
+.mpa-plaintext-md code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--muted);
+    border-radius: 3px;
+    padding: 0.1em 0.3em;
+}
+
+.mpa-plaintext-md pre {
+    background: var(--muted);
+    border-radius: 6px;
+    padding: 0.6em 0.8em;
+    overflow-x: auto;
+}
+
+.mpa-plaintext-md pre code {
+    background: none;
+    padding: 0;
+}
+
+.mpa-plaintext-md table {
+    border-collapse: collapse;
+    font-size: 0.85em;
+}
+
+.mpa-plaintext-md th,
+.mpa-plaintext-md td {
+    border: 1px solid var(--border);
+    padding: 0.25em 0.5em;
+}
+
+.mpa-plaintext-md a {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+.mpa-plaintext-md hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+.mpa-plaintext-md [data-image] {
+    font-style: italic;
+    color: var(--muted-foreground);
+}

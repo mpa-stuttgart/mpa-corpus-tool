@@ -1,0 +1,3774 @@
+{
+  "about": "Recorded by python/app/tests/test_the_page_reads_the_stream_it_is_sent.py — replayed by stagedStreamRecording.test.ts.",
+  "scenes": {
+    "swarm_turn": [
+      {
+        "type": "session",
+        "session_id": "t-seam"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 1,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 1218,
+        "ctx_budget": 16384,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1076,
+          "tools": 0,
+          "dialog": 142,
+          "results": 0
+        },
+        "ctx_output": 6000,
+        "ctx_compact_at": 11468,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 1,
+        "status": "done",
+        "duration_s": 1.5,
+        "count": 1,
+        "detail": [
+          "delegate"
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 1,
+        "tool": "delegate",
+        "args": "tasks=['Nur Bericht 752329: Befunde', 'Nur Bericht 752466: Befunde']",
+        "raw_args": {
+          "tasks": [
+            "Nur Bericht 752329: Befunde",
+            "Nur Bericht 752466: Befunde"
+          ]
+        },
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "active",
+        "round": 1,
+        "workers": 2,
+        "worker_model": "qwen3.8-27b-int4",
+        "concurrency": 1,
+        "think": false,
+        "narrator": null
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 1,
+        "index": 0,
+        "task": "Nur Bericht 752329: Befunde"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 1,
+        "index": 1,
+        "task": "Nur Bericht 752466: Befunde",
+        "queued": true
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 0,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 0,
+        "status": "thought",
+        "step": 1,
+        "text": "Erst die Befunde suchen."
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Nur Bericht 752329: Befunde",
+        "raw_args": {
+          "query": "Nur Bericht 752329: Befunde"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 0,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "a.pdf|S. 1",
+            "file": "a.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 0,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(a.pdf, S. 1) a.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 0,
+        "status": "progress",
+        "step": 2,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "done",
+        "round": 1,
+        "index": 0,
+        "steps": 2,
+        "sources": 1,
+        "elapsed_ms": 800,
+        "answer": "Befund ⟦1⟧ zu 752329",
+        "cites": [
+          {
+            "key": "a.pdf|S. 1",
+            "file": "a.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 1,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 1,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 1,
+        "status": "thought",
+        "step": 1,
+        "text": "Erst die Befunde suchen."
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 1,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Nur Bericht 752466: Befunde",
+        "raw_args": {
+          "query": "Nur Bericht 752466: Befunde"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 1,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "b.pdf|S. 1",
+            "file": "b.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 1,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(b.pdf, S. 1) b.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 1,
+        "index": 1,
+        "status": "progress",
+        "step": 2,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "done",
+        "round": 1,
+        "index": 1,
+        "steps": 2,
+        "sources": 1,
+        "elapsed_ms": 800,
+        "answer": "Befund ⟦1⟧ zu 752466",
+        "cites": [
+          {
+            "key": "b.pdf|S. 1",
+            "file": "b.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "done",
+        "round": 1,
+        "workers": 2,
+        "ms": 1200,
+        "sources": 2,
+        "numbers": {
+          "a.pdf|S. 1": 1,
+          "b.pdf|S. 1": 2
+        }
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 1,
+        "tool": "delegate",
+        "args": "tasks=['Nur Bericht 752329: Befunde', 'Nur Bericht 752466: Befunde']",
+        "status": "done",
+        "count": 2,
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 2,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 1401,
+        "ctx_budget": 16384,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1076,
+          "tools": 0,
+          "dialog": 161,
+          "results": 164
+        },
+        "ctx_output": 6000,
+        "ctx_compact_at": 11468,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 2,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 2,
+        "status": "delta",
+        "delta": "Vergleich: [Quelle 1] gegen [Quelle 2]."
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 2,
+        "status": "done",
+        "duration_s": 1.5
+      },
+      {
+        "type": "result",
+        "thread_id": "t-seam",
+        "session_id": "t-seam",
+        "sources": [
+          {
+            "no": 1,
+            "file": "a.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "facts": null,
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          },
+          {
+            "no": 2,
+            "file": "b.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "facts": null,
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ],
+        "memory": [],
+        "provider": "lokal",
+        "model": "qwen3.8-27b-int4",
+        "tier": "swarm",
+        "derivation": {
+          "mode": "agent",
+          "trace": [
+            {
+              "kind": "round",
+              "round": 1,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 1218,
+              "output": 0,
+              "predict": 6000,
+              "window": 16384
+            },
+            {
+              "kind": "tool",
+              "round": 1,
+              "tool": "delegate",
+              "args": {
+                "tasks": [
+                  "Nur Bericht 752329: Befunde",
+                  "Nur Bericht 752466: Befunde"
+                ]
+              },
+              "count": 2,
+              "result": "Ergebnisse von 2 Subagenten (alle Funde sind registriert; wo ein Wert oder ein Wortlaut zählt, die zitierte Seite mit read_page selbst lesen):\n\nSubagent 1 — Nur Bericht 752329: Befunde\nBefund [Quelle 1] zu 752329\n\nSubagent 2 — Nur Bericht 752466: Befunde\nBefund [Quelle 2] zu 752466\n\nFühre diese Teilergebnisse jetzt zu einer belegten Antwort auf die Ausgangsfrage zusammen. Die Funde aller Worker sind registriert; wo ein Wert oder ein Wortlaut zählt, lies die zitierte Seite mit read_page selbst nach, statt dich auf die Wiedergabe im Digest zu verlassen. Recherchiere darüber hinaus nur dort selbst nach, wo etwas Wesentliches fehlt oder sich widerspricht.",
+              "truncated": false
+            },
+            {
+              "kind": "round",
+              "round": 2,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 1401,
+              "output": 0,
+              "predict": 6000,
+              "window": 16384
+            }
+          ],
+          "max_steps": 60
+        },
+        "status": "done",
+        "answer": "Vergleich: [Quelle 1] gegen [Quelle 2]."
+      }
+    ],
+    "compacted": [
+      {
+        "type": "session",
+        "session_id": "t-seam"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 1,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 1088,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1077,
+          "tools": 0,
+          "dialog": 11,
+          "results": 0
+        },
+        "ctx_output": 3456,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 1,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 1,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (1088 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3456 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 1,
+        "status": "done",
+        "duration_s": 1.5,
+        "count": 1,
+        "detail": [
+          "search"
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 1,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 0",
+        "raw_args": {
+          "query": "Bewertungsgruppe 0"
+        },
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 1,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 0",
+        "status": "done",
+        "count": 1,
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 2,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 1868,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1077,
+          "tools": 0,
+          "dialog": 19,
+          "results": 772
+        },
+        "ctx_output": 2676,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 2,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 2,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (1868 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 2676 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 2,
+        "status": "done",
+        "duration_s": 1.5,
+        "count": 1,
+        "detail": [
+          "search"
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 2,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 1",
+        "raw_args": {
+          "query": "Bewertungsgruppe 1"
+        },
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 2,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 1",
+        "status": "done",
+        "count": 1,
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 3,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 2649,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1077,
+          "tools": 0,
+          "dialog": 27,
+          "results": 1545
+        },
+        "ctx_output": 1895,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 3,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 3,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (2649 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 1895 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 3,
+        "status": "done",
+        "duration_s": 1.5,
+        "count": 1,
+        "detail": [
+          "search"
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 3,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 2",
+        "raw_args": {
+          "query": "Bewertungsgruppe 2"
+        },
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 3,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 2",
+        "status": "done",
+        "count": 1,
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "compact",
+        "round": 3,
+        "status": "done",
+        "count": 2,
+        "kind": "stand",
+        "model": "qwen3:8b",
+        "ms": 1200,
+        "before_tokens": 3429,
+        "after_tokens": 2780,
+        "through_round": 1,
+        "text": "FRAGE: Welche Bewertungsgruppe hat Bericht 752329?\nERKENNTNISSE:\n- Bericht 752329 ist in Gruppe B eingestuft [Quelle 1].\nBELEGE:\n- [Quelle 1] bericht-752329.pdf S. 1: Bewertungsgruppe B.\nOFFEN:\n- Die Prüfnorm nennen.\nHINWEISE DER PERSON:\n- keine\nNICHT GEFUNDEN:\n- nichts"
+      },
+      {
+        "type": "phase",
+        "node": "compact",
+        "round": 3,
+        "status": "done",
+        "count": 1,
+        "kind": "stub",
+        "before_tokens": 2780,
+        "after_tokens": 2033
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 4,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 2033,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1077,
+          "tools": 0,
+          "dialog": 158,
+          "results": 798
+        },
+        "ctx_output": 2511,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 4,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 4,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (2033 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 2511 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 4,
+        "status": "done",
+        "duration_s": 1.5,
+        "count": 1,
+        "detail": [
+          "search"
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 4,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 3",
+        "raw_args": {
+          "query": "Bewertungsgruppe 3"
+        },
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 4,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 3",
+        "status": "done",
+        "count": 1,
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 5,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 2813,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1077,
+          "tools": 0,
+          "dialog": 166,
+          "results": 1570
+        },
+        "ctx_output": 1731,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 5,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 5,
+        "status": "delta",
+        "delta": "Gruppe B [Quelle 1]."
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 5,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 5,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (2813 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 1731 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 5,
+        "status": "done",
+        "duration_s": 1.5
+      },
+      {
+        "type": "result",
+        "thread_id": "t-seam",
+        "session_id": "t-seam",
+        "sources": [
+          {
+            "no": 1,
+            "file": "bericht-752329.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "facts": null,
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          },
+          {
+            "no": 2,
+            "file": "bericht-752329.pdf",
+            "place": "S. 2",
+            "matches": [],
+            "facts": null,
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          },
+          {
+            "no": 3,
+            "file": "bericht-752329.pdf",
+            "place": "S. 3",
+            "matches": [],
+            "facts": null,
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          },
+          {
+            "no": 4,
+            "file": "bericht-752329.pdf",
+            "place": "S. 4",
+            "matches": [],
+            "facts": null,
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ],
+        "memory": [],
+        "provider": "lokal",
+        "model": "qwen3.8-27b-int4",
+        "tier": "manual",
+        "derivation": {
+          "mode": "agent",
+          "trace": [
+            {
+              "kind": "thought",
+              "round": 1,
+              "text": "[Das Kontextfenster ist fast voll (1088 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3456 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 1,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 1088,
+              "output": 0,
+              "predict": 3456,
+              "window": 4800
+            },
+            {
+              "kind": "tool",
+              "round": 1,
+              "tool": "search",
+              "args": {
+                "query": "Bewertungsgruppe 0"
+              },
+              "count": 1,
+              "result": "[Quelle 1] bericht-752329.pdf S. 1: Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. ",
+              "truncated": false
+            },
+            {
+              "kind": "thought",
+              "round": 2,
+              "text": "[Das Kontextfenster ist fast voll (1868 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 2676 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 2,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 1868,
+              "output": 0,
+              "predict": 2676,
+              "window": 4800
+            },
+            {
+              "kind": "tool",
+              "round": 2,
+              "tool": "search",
+              "args": {
+                "query": "Bewertungsgruppe 1"
+              },
+              "count": 1,
+              "result": "[Quelle 2] bericht-752329.pdf S. 2: Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. ",
+              "truncated": false
+            },
+            {
+              "kind": "thought",
+              "round": 3,
+              "text": "[Das Kontextfenster ist fast voll (2649 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 1895 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 3,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 2649,
+              "output": 0,
+              "predict": 1895,
+              "window": 4800
+            },
+            {
+              "kind": "tool",
+              "round": 3,
+              "tool": "search",
+              "args": {
+                "query": "Bewertungsgruppe 2"
+              },
+              "count": 1,
+              "result": "[Quelle 3] bericht-752329.pdf S. 3: Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. ",
+              "truncated": false
+            },
+            {
+              "kind": "compact",
+              "round": 3,
+              "mode": "stand",
+              "count": 2,
+              "model": "qwen3:8b",
+              "ms": 1200,
+              "before_tokens": 3429,
+              "after_tokens": 2780,
+              "through_round": 1,
+              "text": "FRAGE: Welche Bewertungsgruppe hat Bericht 752329?\nERKENNTNISSE:\n- Bericht 752329 ist in Gruppe B eingestuft [Quelle 1].\nBELEGE:\n- [Quelle 1] bericht-752329.pdf S. 1: Bewertungsgruppe B.\nOFFEN:\n- Die Prüfnorm nennen.\nHINWEISE DER PERSON:\n- keine\nNICHT GEFUNDEN:\n- nichts"
+            },
+            {
+              "kind": "compact",
+              "round": 3,
+              "mode": "stub",
+              "count": 1,
+              "before_tokens": 2780,
+              "after_tokens": 2033
+            },
+            {
+              "kind": "thought",
+              "round": 4,
+              "text": "[Das Kontextfenster ist fast voll (2033 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 2511 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 4,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 2033,
+              "output": 0,
+              "predict": 2511,
+              "window": 4800
+            },
+            {
+              "kind": "tool",
+              "round": 4,
+              "tool": "search",
+              "args": {
+                "query": "Bewertungsgruppe 3"
+              },
+              "count": 1,
+              "result": "[Quelle 4] bericht-752329.pdf S. 4: Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. Zugfestigkeit gemessen und nach Norm bewertet. ",
+              "truncated": false
+            },
+            {
+              "kind": "thought",
+              "round": 5,
+              "text": "[Das Kontextfenster ist fast voll (2813 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 1731 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 5,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 2813,
+              "output": 0,
+              "predict": 1731,
+              "window": 4800
+            }
+          ],
+          "max_steps": 60
+        },
+        "status": "done",
+        "answer": "Gruppe B [Quelle 1]."
+      }
+    ],
+    "verified": [
+      {
+        "type": "session",
+        "session_id": "t-seam"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 1,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 1088,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1077,
+          "tools": 0,
+          "dialog": 11,
+          "results": 0
+        },
+        "ctx_output": 3456,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 1,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 1,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (1088 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3456 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 1,
+        "status": "done",
+        "duration_s": 1.5,
+        "count": 1,
+        "detail": [
+          "search"
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 1,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 1",
+        "raw_args": {
+          "query": "Bewertungsgruppe 1"
+        },
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 1,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 1",
+        "status": "done",
+        "count": 1,
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 2,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 1119,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1077,
+          "tools": 0,
+          "dialog": 19,
+          "results": 23
+        },
+        "ctx_output": 3425,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 2,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 2,
+        "status": "delta",
+        "delta": "Bericht 752329 ist in Gruppe C eingestuft [Quelle 1]."
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 2,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 2,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (1119 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3425 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 2,
+        "status": "done",
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "verify",
+        "status": "active",
+        "round": 2,
+        "claims": 1,
+        "model": "qwen3:8b"
+      },
+      {
+        "type": "phase",
+        "node": "verify",
+        "status": "claim",
+        "round": 2,
+        "no": 1,
+        "sentence": "Bericht 752329 ist in Gruppe C eingestuft [Quelle 1].",
+        "verdict": "unsupported",
+        "quote": "Bewertungsgruppe B nach DIN EN ISO 5817",
+        "reason": "",
+        "file": "bericht-752329.pdf",
+        "place": "S. 1",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "verify",
+        "status": "mending",
+        "round": 2,
+        "count": 1
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 2,
+        "status": "patch",
+        "answer": "Bericht 752329 ist in Gruppe B eingestuft [Quelle 1].",
+        "edits": [
+          {
+            "before": "Bericht 752329 ist in Gruppe C eingestuft [Quelle 1].",
+            "after": "Bericht 752329 ist in Gruppe B eingestuft [Quelle 1]."
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "verify",
+        "status": "claim",
+        "round": 2,
+        "no": 1,
+        "sentence": "Bericht 752329 ist in Gruppe B eingestuft [Quelle 1].",
+        "verdict": "supported",
+        "quote": "Bewertungsgruppe B nach DIN EN ISO 5817",
+        "reason": "",
+        "file": "bericht-752329.pdf",
+        "place": "S. 1",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "verify",
+        "status": "done",
+        "round": 2,
+        "model": "qwen3:8b",
+        "repair": true,
+        "supported": 1,
+        "partial": 0,
+        "unsupported": 0,
+        "unchecked": 0,
+        "verdicts": [
+          {
+            "no": 1,
+            "sentence": "Bericht 752329 ist in Gruppe B eingestuft [Quelle 1].",
+            "verdict": "supported",
+            "quote": "Bewertungsgruppe B nach DIN EN ISO 5817",
+            "reason": "",
+            "file": "bericht-752329.pdf",
+            "place": "S. 1"
+          }
+        ],
+        "edits": [
+          {
+            "before": "Bericht 752329 ist in Gruppe C eingestuft [Quelle 1].",
+            "after": "Bericht 752329 ist in Gruppe B eingestuft [Quelle 1]."
+          }
+        ]
+      },
+      {
+        "type": "result",
+        "thread_id": "t-seam",
+        "session_id": "t-seam",
+        "sources": [
+          {
+            "no": 1,
+            "file": "bericht-752329.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "facts": null,
+            "file_id": 1,
+            "file_version": 1,
+            "item_type": "mpa/page",
+            "item_id": 11,
+            "locator": {
+              "page_no": 1
+            }
+          }
+        ],
+        "memory": [],
+        "provider": "lokal",
+        "model": "qwen3.8-27b-int4",
+        "tier": "manual",
+        "derivation": {
+          "mode": "agent",
+          "trace": [
+            {
+              "kind": "thought",
+              "round": 1,
+              "text": "[Das Kontextfenster ist fast voll (1088 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3456 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 1,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 1088,
+              "output": 0,
+              "predict": 3456,
+              "window": 4800
+            },
+            {
+              "kind": "tool",
+              "round": 1,
+              "tool": "search",
+              "args": {
+                "query": "Bewertungsgruppe 1"
+              },
+              "count": 1,
+              "result": "[Quelle 1] bericht-752329.pdf S. 1: Bericht 752329: Bewertungsgruppe B nach DIN EN ISO 5817.",
+              "truncated": false
+            },
+            {
+              "kind": "thought",
+              "round": 2,
+              "text": "[Das Kontextfenster ist fast voll (1119 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3425 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 2,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 1119,
+              "output": 0,
+              "predict": 3425,
+              "window": 4800
+            },
+            {
+              "kind": "verify",
+              "round": 2,
+              "model": "qwen3:8b",
+              "repair": true,
+              "supported": 1,
+              "partial": 0,
+              "unsupported": 0,
+              "unchecked": 0,
+              "by_value": 0,
+              "claims": [
+                {
+                  "no": 1,
+                  "sentence": "Bericht 752329 ist in Gruppe B eingestuft [Quelle 1].",
+                  "verdict": "supported",
+                  "quote": "Bewertungsgruppe B nach DIN EN ISO 5817",
+                  "reason": "",
+                  "file": "bericht-752329.pdf",
+                  "place": "S. 1"
+                }
+              ],
+              "edits": [
+                {
+                  "before": "Bericht 752329 ist in Gruppe C eingestuft [Quelle 1].",
+                  "after": "Bericht 752329 ist in Gruppe B eingestuft [Quelle 1]."
+                }
+              ]
+            }
+          ],
+          "max_steps": 60
+        },
+        "status": "done",
+        "answer": "Bericht 752329 ist in Gruppe B eingestuft [Quelle 1]."
+      }
+    ],
+    "ledgered": [
+      {
+        "type": "session",
+        "session_id": "t-seam"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 1,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 1088,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1077,
+          "tools": 0,
+          "dialog": 11,
+          "results": 0
+        },
+        "ctx_output": 3456,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 1,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 1,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (1088 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3456 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 1,
+        "status": "done",
+        "duration_s": 1.5,
+        "count": 1,
+        "detail": [
+          "search"
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 1,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 1",
+        "raw_args": {
+          "query": "Bewertungsgruppe 1"
+        },
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 1,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 1",
+        "status": "done",
+        "count": 1,
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "ledger",
+        "status": "done",
+        "round": 1,
+        "progress": true,
+        "loop": false,
+        "missing": "die Prüfnorm",
+        "next": "S. 2 lesen",
+        "new_sources": 1,
+        "calls": 1,
+        "model": "qwen3:8b",
+        "ms": 1200,
+        "dry": 0,
+        "stalled": false,
+        "forced": false
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 2,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 1119,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1077,
+          "tools": 0,
+          "dialog": 19,
+          "results": 23
+        },
+        "ctx_output": 3425,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 2,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 2,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (1119 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3425 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 2,
+        "status": "done",
+        "duration_s": 1.5,
+        "count": 1,
+        "detail": [
+          "search"
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 2,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 2",
+        "raw_args": {
+          "query": "Bewertungsgruppe 2"
+        },
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 2,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 2",
+        "status": "done",
+        "count": 1,
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "ledger",
+        "status": "done",
+        "round": 2,
+        "progress": false,
+        "loop": null,
+        "missing": "",
+        "next": "",
+        "new_sources": 0,
+        "calls": 1,
+        "model": "",
+        "ms": 1200,
+        "dry": 1,
+        "stalled": false,
+        "forced": false,
+        "mechanical": true
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 3,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 1149,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1076,
+          "tools": 0,
+          "dialog": 28,
+          "results": 45
+        },
+        "ctx_output": 3395,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 3,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 3,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (1149 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3395 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 3,
+        "status": "done",
+        "duration_s": 1.5,
+        "count": 1,
+        "detail": [
+          "search"
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 3,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 3",
+        "raw_args": {
+          "query": "Bewertungsgruppe 3"
+        },
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "tool",
+        "round": 3,
+        "tool": "search",
+        "args": "query=Bewertungsgruppe 3",
+        "status": "done",
+        "count": 1,
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "ledger",
+        "status": "done",
+        "round": 3,
+        "progress": false,
+        "loop": null,
+        "missing": "",
+        "next": "",
+        "new_sources": 0,
+        "calls": 1,
+        "model": "",
+        "ms": 1200,
+        "dry": 2,
+        "stalled": true,
+        "forced": false,
+        "mechanical": true
+      },
+      {
+        "type": "phase",
+        "node": "llm",
+        "round": 4,
+        "status": "active",
+        "model": "lokal/qwen3.8-27b-int4",
+        "ctx_used": 1269,
+        "ctx_budget": 4800,
+        "ctx_counted": false,
+        "ctx_parts": {
+          "system": 1076,
+          "tools": 0,
+          "dialog": 125,
+          "results": 68
+        },
+        "ctx_output": 3275,
+        "ctx_compact_at": 3360,
+        "round_budget": 60
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 4,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 4,
+        "status": "delta",
+        "delta": "Gruppe B [Quelle 1]; die Prüfnorm bleibt offen."
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 4,
+        "status": "active"
+      },
+      {
+        "type": "phase",
+        "node": "thought",
+        "round": 4,
+        "status": "done",
+        "text": "[Das Kontextfenster ist fast voll (1269 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3275 Token begrenzt. Die Belege bleiben registriert.]"
+      },
+      {
+        "type": "phase",
+        "node": "answer",
+        "round": 4,
+        "status": "done",
+        "duration_s": 1.5
+      },
+      {
+        "type": "phase",
+        "node": "verify",
+        "status": "active",
+        "round": 4,
+        "claims": 1,
+        "model": "qwen3:8b"
+      },
+      {
+        "type": "phase",
+        "node": "verify",
+        "status": "claim",
+        "round": 4,
+        "no": 1,
+        "sentence": "Gruppe B [Quelle 1]; die Prüfnorm bleibt offen.",
+        "verdict": "supported",
+        "quote": "Bewertungsgruppe B nach DIN EN ISO 5817",
+        "reason": "",
+        "file": "bericht-752329.pdf",
+        "place": "S. 1",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "verify",
+        "status": "done",
+        "round": 4,
+        "model": "qwen3:8b",
+        "repair": false,
+        "supported": 1,
+        "partial": 0,
+        "unsupported": 0,
+        "unchecked": 0
+      },
+      {
+        "type": "result",
+        "thread_id": "t-seam",
+        "session_id": "t-seam",
+        "sources": [
+          {
+            "no": 1,
+            "file": "bericht-752329.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "facts": null,
+            "file_id": 1,
+            "file_version": 1,
+            "item_type": "mpa/page",
+            "item_id": 11,
+            "locator": {
+              "page_no": 1
+            }
+          }
+        ],
+        "memory": [],
+        "provider": "lokal",
+        "model": "qwen3.8-27b-int4",
+        "tier": "manual",
+        "derivation": {
+          "mode": "agent",
+          "trace": [
+            {
+              "kind": "thought",
+              "round": 1,
+              "text": "[Das Kontextfenster ist fast voll (1088 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3456 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 1,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 1088,
+              "output": 0,
+              "predict": 3456,
+              "window": 4800
+            },
+            {
+              "kind": "tool",
+              "round": 1,
+              "tool": "search",
+              "args": {
+                "query": "Bewertungsgruppe 1"
+              },
+              "count": 1,
+              "result": "[Quelle 1] bericht-752329.pdf S. 1: Bericht 752329: Bewertungsgruppe B nach DIN EN ISO 5817.",
+              "truncated": false
+            },
+            {
+              "kind": "ledger",
+              "round": 1,
+              "progress": true,
+              "loop": false,
+              "missing": "die Prüfnorm",
+              "next": "S. 2 lesen",
+              "new_sources": 1,
+              "calls": 1,
+              "model": "qwen3:8b",
+              "ms": 1200,
+              "dry": 0,
+              "stalled": false,
+              "forced": false
+            },
+            {
+              "kind": "thought",
+              "round": 2,
+              "text": "[Das Kontextfenster ist fast voll (1119 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3425 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 2,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 1119,
+              "output": 0,
+              "predict": 3425,
+              "window": 4800
+            },
+            {
+              "kind": "tool",
+              "round": 2,
+              "tool": "search",
+              "args": {
+                "query": "Bewertungsgruppe 2"
+              },
+              "count": 1,
+              "result": "[Quelle 1] bericht-752329.pdf S. 1: Bericht 752329: Bewertungsgruppe B nach DIN EN ISO 5817.",
+              "truncated": false
+            },
+            {
+              "kind": "ledger",
+              "round": 2,
+              "progress": false,
+              "loop": null,
+              "missing": "",
+              "next": "",
+              "new_sources": 0,
+              "calls": 1,
+              "model": "",
+              "ms": 1200,
+              "mechanical": true,
+              "dry": 1,
+              "stalled": false,
+              "forced": false
+            },
+            {
+              "kind": "thought",
+              "round": 3,
+              "text": "[Das Kontextfenster ist fast voll (1149 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3395 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 3,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 1149,
+              "output": 0,
+              "predict": 3395,
+              "window": 4800
+            },
+            {
+              "kind": "tool",
+              "round": 3,
+              "tool": "search",
+              "args": {
+                "query": "Bewertungsgruppe 3"
+              },
+              "count": 1,
+              "result": "[Quelle 1] bericht-752329.pdf S. 1: Bericht 752329: Bewertungsgruppe B nach DIN EN ISO 5817.",
+              "truncated": false
+            },
+            {
+              "kind": "ledger",
+              "round": 3,
+              "progress": false,
+              "loop": null,
+              "missing": "",
+              "next": "",
+              "new_sources": 0,
+              "calls": 1,
+              "model": "",
+              "ms": 1200,
+              "mechanical": true,
+              "dry": 2,
+              "stalled": true,
+              "forced": false
+            },
+            {
+              "kind": "thought",
+              "round": 4,
+              "text": "[Das Kontextfenster ist fast voll (1269 von 4800 Token belegt) — das Ausgabebudget dieser Runde ist auf 3275 Token begrenzt. Die Belege bleiben registriert.]"
+            },
+            {
+              "kind": "round",
+              "round": 4,
+              "model": "qwen3.8-27b-int4",
+              "prompt": 0,
+              "counted": null,
+              "estimate": 1269,
+              "output": 0,
+              "predict": 3275,
+              "window": 4800
+            },
+            {
+              "kind": "verify",
+              "round": 4,
+              "model": "qwen3:8b",
+              "repair": false,
+              "supported": 1,
+              "partial": 0,
+              "unsupported": 0,
+              "unchecked": 0,
+              "by_value": 0,
+              "claims": [
+                {
+                  "no": 1,
+                  "sentence": "Gruppe B [Quelle 1]; die Prüfnorm bleibt offen.",
+                  "verdict": "supported",
+                  "quote": "Bewertungsgruppe B nach DIN EN ISO 5817",
+                  "reason": "",
+                  "file": "bericht-752329.pdf",
+                  "place": "S. 1"
+                }
+              ]
+            }
+          ],
+          "max_steps": 60
+        },
+        "status": "done",
+        "answer": "Gruppe B [Quelle 1]; die Prüfnorm bleibt offen."
+      }
+    ],
+    "finished": [
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "active",
+        "round": 3,
+        "workers": 3,
+        "worker_model": "m",
+        "concurrency": 2,
+        "think": false,
+        "narrator": null
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 3,
+        "index": 0,
+        "task": "Teilaufgabe #0 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 3,
+        "index": 1,
+        "task": "Teilaufgabe #1 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 3,
+        "index": 2,
+        "task": "Teilaufgabe #2 prüfen",
+        "queued": true
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "thought",
+        "step": 1,
+        "text": "Erst die Befunde suchen."
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "thought",
+        "step": 1,
+        "text": "Erst die Befunde suchen."
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Teilaufgabe #1 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #1 prüfen"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "finishing",
+        "round": 3
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "bericht-1.pdf|S. 1",
+            "file": "bericht-1.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(bericht-1.pdf, S. 1) bericht-1.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "stopped",
+        "round": 3,
+        "index": 0,
+        "steps": 1,
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "stopped",
+        "round": 3,
+        "index": 1,
+        "steps": 1,
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 2,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "stopped",
+        "round": 3,
+        "index": 2,
+        "steps": 0,
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "done",
+        "round": 3,
+        "workers": 3,
+        "ms": 1200,
+        "sources": 2,
+        "numbers": {
+          "bericht-0.pdf|S. 1": 1,
+          "bericht-1.pdf|S. 1": 2
+        }
+      }
+    ],
+    "narrated": [
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "active",
+        "round": 3,
+        "workers": 2,
+        "worker_model": "m",
+        "concurrency": 2,
+        "think": false,
+        "narrator": "qwen3:8b"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 3,
+        "index": 0,
+        "task": "Teilaufgabe #0 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 3,
+        "index": 1,
+        "task": "Teilaufgabe #1 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "thought",
+        "step": 1,
+        "text": "Erst die Befunde suchen."
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Teilaufgabe #1 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #1 prüfen"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "bericht-1.pdf|S. 1",
+            "file": "bericht-1.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(bericht-1.pdf, S. 1) bericht-1.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 1,
+        "status": "progress",
+        "step": 2,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "done",
+        "round": 3,
+        "index": 1,
+        "steps": 2,
+        "sources": 1,
+        "elapsed_ms": 800,
+        "answer": "Befund ⟦1⟧ zu prüfen",
+        "cites": [
+          {
+            "key": "bericht-1.pdf|S. 1",
+            "file": "bericht-1.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "narration",
+        "round": 3,
+        "index": 1,
+        "direction": "Proben ab 2019",
+        "text": "eine Fundstelle",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "narration",
+        "round": 3,
+        "text": "Zwei Richtungen laufen, eine hat schon Funde.",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "thought",
+        "step": 1,
+        "text": "Erst die Befunde suchen."
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 3,
+        "index": 0,
+        "status": "progress",
+        "step": 2,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "narration",
+        "round": 3,
+        "index": 0,
+        "direction": "Proben ab 2019",
+        "text": "eine Fundstelle",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "narration",
+        "round": 3,
+        "text": "Zwei Richtungen laufen, eine hat schon Funde.",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "done",
+        "round": 3,
+        "index": 0,
+        "steps": 2,
+        "sources": 1,
+        "elapsed_ms": 800,
+        "answer": "Befund ⟦1⟧ zu prüfen",
+        "cites": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "narration",
+        "round": 3,
+        "index": 0,
+        "direction": "Proben ab 2019",
+        "text": "eine Fundstelle",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "narration",
+        "round": 3,
+        "text": "Zwei Richtungen laufen, eine hat schon Funde.",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "done",
+        "round": 3,
+        "workers": 2,
+        "ms": 1200,
+        "sources": 2,
+        "numbers": {
+          "bericht-0.pdf|S. 1": 1,
+          "bericht-1.pdf|S. 1": 2
+        }
+      }
+    ],
+    "exhausted": [
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "active",
+        "round": 4,
+        "workers": 1,
+        "worker_model": "m",
+        "concurrency": 1,
+        "think": false,
+        "narrator": "qwen3:8b"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 4,
+        "index": 0,
+        "task": "Teilaufgabe #0 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 4,
+        "index": 0,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 4,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 4,
+        "index": 0,
+        "status": "thought",
+        "step": 1,
+        "text": "Erst die Befunde suchen."
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 4,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 4,
+        "index": 0,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 4,
+        "index": 0,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "done",
+        "round": 4,
+        "index": 0,
+        "steps": 1,
+        "sources": 1,
+        "elapsed_ms": 800,
+        "exhausted": true
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "narration",
+        "round": 4,
+        "index": 0,
+        "direction": "Proben ab 2019",
+        "text": "eine Fundstelle",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "narration",
+        "round": 4,
+        "text": "Zwei Richtungen laufen, eine hat schon Funde.",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "done",
+        "round": 4,
+        "workers": 1,
+        "ms": 1200,
+        "sources": 1,
+        "numbers": {
+          "bericht-0.pdf|S. 1": 1
+        }
+      }
+    ],
+    "shared": [
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "active",
+        "round": 5,
+        "workers": 2,
+        "worker_model": "m",
+        "concurrency": 2,
+        "think": false,
+        "narrator": "qwen3:8b"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 5,
+        "index": 0,
+        "task": "Teilaufgabe #0 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 5,
+        "index": 1,
+        "task": "Teilaufgabe #1 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 0,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 0,
+        "status": "thought",
+        "step": 1,
+        "text": "Erst die Befunde suchen."
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 1,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 1,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 1,
+        "status": "thought",
+        "step": 1,
+        "text": "Erst die Befunde suchen."
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 1,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Teilaufgabe #1 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #1 prüfen"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 0,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 0,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 0,
+        "status": "progress",
+        "step": 2,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 0,
+        "status": "progress",
+        "step": 2,
+        "tool": "share",
+        "detail": "Die Tabelle steht auf [Quelle 1].",
+        "raw_args": {
+          "note": "Die Tabelle steht auf [Quelle 1].",
+          "to": 2,
+          "kind": "contradiction",
+          "basis": "interpreted"
+        },
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "note",
+        "round": 5,
+        "id": "57623a32df",
+        "from": 0,
+        "to": 1,
+        "text": "Die Tabelle steht auf (bericht-0.pdf, S. 1).",
+        "finds": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ],
+        "step": 2,
+        "kind": "contradiction",
+        "basis": "interpreted"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 0,
+        "status": "outcome",
+        "step": 2,
+        "tool": "share",
+        "count": null,
+        "fresh": 0,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "Auf die Tafel geschrieben, an Worker 2 — wird vor dem nächsten Schritt gelesen."
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 0,
+        "status": "progress",
+        "step": 3,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "done",
+        "round": 5,
+        "index": 0,
+        "steps": 3,
+        "sources": 1,
+        "elapsed_ms": 800,
+        "answer": "Befund ⟦1⟧ zu prüfen",
+        "cites": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "narration",
+        "round": 5,
+        "index": 0,
+        "direction": "Proben ab 2019",
+        "text": "eine Fundstelle",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "narration",
+        "round": 5,
+        "text": "Zwei Richtungen laufen, eine hat schon Funde.",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 1,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "bericht-1.pdf|S. 1",
+            "file": "bericht-1.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 1,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(bericht-1.pdf, S. 1) bericht-1.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 1,
+        "status": "read",
+        "step": 2,
+        "notes": [
+          "57623a32df"
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 5,
+        "index": 1,
+        "status": "progress",
+        "step": 2,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 2,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "done",
+        "round": 5,
+        "index": 1,
+        "steps": 2,
+        "sources": 2,
+        "elapsed_ms": 800,
+        "answer": "Befund ⟦1⟧ zu prüfen",
+        "cites": [
+          {
+            "key": "bericht-1.pdf|S. 1",
+            "file": "bericht-1.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "narration",
+        "round": 5,
+        "index": 1,
+        "direction": "Proben ab 2019",
+        "text": "eine Fundstelle",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "narration",
+        "round": 5,
+        "text": "Zwei Richtungen laufen, eine hat schon Funde.",
+        "model": "qwen3:8b",
+        "ms": 1200
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "done",
+        "round": 5,
+        "workers": 2,
+        "ms": 1200,
+        "sources": 2,
+        "numbers": {
+          "bericht-0.pdf|S. 1": 1,
+          "bericht-1.pdf|S. 1": 2
+        }
+      }
+    ],
+    "queued": [
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "waiting",
+        "round": 2,
+        "active": 1,
+        "cap": 1
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "active",
+        "round": 2,
+        "workers": 2,
+        "worker_model": "m",
+        "concurrency": 1,
+        "think": false,
+        "narrator": "qwen3:8b"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 2,
+        "index": 0,
+        "task": "Teilaufgabe #0 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 2,
+        "index": 1,
+        "task": "Teilaufgabe #1 prüfen",
+        "queued": true
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "stopped",
+        "round": 2,
+        "index": 0,
+        "steps": 0,
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "stopped",
+        "round": 2,
+        "index": 1,
+        "steps": 0,
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "finishing",
+        "round": 2
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "done",
+        "round": 2,
+        "workers": 2,
+        "ms": 1200,
+        "sources": 0,
+        "numbers": {}
+      }
+    ],
+    "stalled": [
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "active",
+        "round": 6,
+        "workers": 1,
+        "worker_model": "m",
+        "concurrency": 1,
+        "think": false,
+        "narrator": null
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 6,
+        "index": 0,
+        "task": "Teilaufgabe #0 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "progress",
+        "step": 2,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "progress",
+        "step": 2,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "outcome",
+        "step": 2,
+        "tool": "search",
+        "count": 1,
+        "fresh": 0,
+        "hits": [],
+        "more": 0,
+        "repeat_of": 1,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "progress",
+        "step": 3,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "progress",
+        "step": 3,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "outcome",
+        "step": 3,
+        "tool": "search",
+        "count": 1,
+        "fresh": 0,
+        "hits": [],
+        "more": 0,
+        "repeat_of": 1,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "stalled",
+        "step": 3,
+        "dry": 2
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 6,
+        "index": 0,
+        "status": "progress",
+        "step": 4,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "done",
+        "round": 6,
+        "index": 0,
+        "steps": 4,
+        "sources": 1,
+        "elapsed_ms": 800,
+        "answer": "Befund ⟦1⟧, die Prüfnorm bleibt offen.",
+        "cites": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "done",
+        "round": 6,
+        "workers": 1,
+        "ms": 1200,
+        "sources": 1,
+        "numbers": {
+          "bericht-0.pdf|S. 1": 1
+        }
+      }
+    ],
+    "ceiling": [
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "active",
+        "round": 7,
+        "workers": 1,
+        "worker_model": "m",
+        "concurrency": 1,
+        "think": false,
+        "narrator": null
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 7,
+        "index": 0,
+        "task": "Teilaufgabe #0 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 7,
+        "index": 0,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 7,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 7,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 7,
+        "index": 0,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 7,
+        "index": 0,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 7,
+        "index": 0,
+        "status": "ceiling",
+        "step": 1
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 7,
+        "index": 0,
+        "status": "progress",
+        "step": 2,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "done",
+        "round": 7,
+        "index": 0,
+        "steps": 2,
+        "sources": 1,
+        "elapsed_ms": 800,
+        "answer": "Befund ⟦1⟧, die Prüfnorm bleibt offen.",
+        "cites": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "done",
+        "round": 7,
+        "workers": 1,
+        "ms": 1200,
+        "sources": 1,
+        "numbers": {
+          "bericht-0.pdf|S. 1": 1
+        }
+      }
+    ],
+    "folded": [
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "active",
+        "round": 9,
+        "workers": 1,
+        "worker_model": "m",
+        "concurrency": 1,
+        "think": false,
+        "narrator": null
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "active",
+        "round": 9,
+        "index": 0,
+        "task": "Teilaufgabe #0 prüfen"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "progress",
+        "step": 0,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "progress",
+        "step": 1,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 0,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "found",
+        "step": 1,
+        "finds": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "outcome",
+        "step": 1,
+        "tool": "search",
+        "count": 1,
+        "fresh": 1,
+        "hits": [],
+        "more": 0,
+        "repeat_of": null,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "progress",
+        "step": 2,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "progress",
+        "step": 2,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "outcome",
+        "step": 2,
+        "tool": "search",
+        "count": 1,
+        "fresh": 0,
+        "hits": [],
+        "more": 0,
+        "repeat_of": 1,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "progress",
+        "step": 3,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "progress",
+        "step": 3,
+        "tool": "search",
+        "detail": "Teilaufgabe #0 prüfen",
+        "raw_args": {
+          "query": "Teilaufgabe #0 prüfen"
+        },
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "outcome",
+        "step": 3,
+        "tool": "search",
+        "count": 1,
+        "fresh": 0,
+        "hits": [],
+        "more": 0,
+        "repeat_of": 1,
+        "text": "(bericht-0.pdf, S. 1) bericht-0.pdf S. 1: Fundstelle"
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "stand",
+        "step": 3,
+        "text": "BISHER: Befund (bericht-0.pdf, S. 1)\nOFFEN: die Prüfnorm\nWEITER: nichts",
+        "sources": 1
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "folded",
+        "step": 3,
+        "dropped": 4,
+        "kept": 1
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "round": 9,
+        "index": 0,
+        "status": "progress",
+        "step": 4,
+        "tool": "",
+        "detail": "",
+        "raw_args": {},
+        "sources": 1,
+        "elapsed_ms": 800
+      },
+      {
+        "type": "phase",
+        "node": "subagent",
+        "status": "done",
+        "round": 9,
+        "index": 0,
+        "steps": 4,
+        "sources": 1,
+        "elapsed_ms": 800,
+        "answer": "Befund ⟦1⟧",
+        "cites": [
+          {
+            "key": "bericht-0.pdf|S. 1",
+            "file": "bericht-0.pdf",
+            "place": "S. 1",
+            "matches": [],
+            "file_id": null,
+            "file_version": null,
+            "item_type": null,
+            "item_id": null,
+            "locator": null
+          }
+        ]
+      },
+      {
+        "type": "phase",
+        "node": "swarm",
+        "status": "done",
+        "round": 9,
+        "workers": 1,
+        "ms": 1200,
+        "sources": 1,
+        "numbers": {
+          "bericht-0.pdf|S. 1": 1
+        }
+      }
+    ]
+  }
+}

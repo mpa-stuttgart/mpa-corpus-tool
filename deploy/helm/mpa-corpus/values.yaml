@@ -1,0 +1,643 @@
+# MPA-Corpus — default values.
+#
+# Topology (one release, one namespace):
+#
+#   gateway (nginx: UI bundle + /api proxy; second port for directory agents)
+#     -> backend (/api only; analysis worker and scheduler in the process)
+#          -> postgres (Postgres 18 + pg_textsearch: index, BM25, vectors, agent checkpoints)
+#          -> rustfs   (S3: the original files)
+#          -> pdf / image / office plugin (each its own service)
+#          -> the LLM proxy (GPU orchestrator; every model call goes there)
+#
+# The release is shielded by NetworkPolicies (networkPolicy below): nothing
+# talks to anything that is not listed. The backend reaches the LLM proxy and
+# whatever networkPolicy.backend.egress names; the plugins reach only the
+# backend; postgres and rustfs reach nothing. Directory agents dial in, to a
+# door of their own (syncAgents), from the sources listed there.
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Where the page is served when a proxy shares the host by path, e.g.
+# /mpa-corpus (a proxy that strips it before the gateway). Empty = the root.
+# The gateway image is BUILT for one path (MPA_BASE_PATH of
+# scripts/release-images.sh); this must
+# name the same one. The backend scopes the session cookie to it, so the
+# browser does not send it to the other applications on the host.
+basePath: ""
+
+# The address people open in the browser, basePath included, e.g.
+# "https://recherche.example.loc/mpa-corpus". Only for links in mail
+# (backend.mail); empty = a mail names the page instead of linking it.
+publicUrl: ""
+
+# --- Images ------------------------------------------------------------------
+# Every image is <registry>/<repository>:<tag>, pinned @<digest> when one is
+# known. A release (.github/workflows/release.yml, on a tag v1.2.3) publishes
+# the images as ghcr.io/<owner>/<repo>/<repository>:v1.2.3 and the chart beside
+# them as oci://ghcr.io/<owner>/<repo>/charts/mpa-corpus, version 1.2.3, with
+# that registry and the digests it pushed written in here; so the published
+# chart deploys exactly the builds published with it.
+image:
+  # Empty = the repository as written (a local build, or a registry the
+  # cluster mirrors). The published chart sets ghcr.io/<owner>/<repo>.
+  registry: ""
+  # The release to deploy, as the git tag reads (`v1.2.3`); empty = the chart's
+  # appVersion. A per-image `tag` below wins over it.
+  tag: ""
+  # The release's own builds, by repository (`mpa-backend: sha256:…`). Empty
+  # here; the published chart carries one per image. They apply only while an
+  # image runs at the chart's appVersion: another `tag`, here or per image,
+  # takes it off them, a per-image `digest` replaces them.
+  digests: {}
+  pullPolicy: IfNotPresent
+  # GHCR packages start private: make them public, or name a Secret here with
+  # a token that has read:packages.
+  pullSecrets: []
+
+# --- Scheduling, applied to every pod of the release ---------------------------
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""
+podAnnotations: {}
+podLabels: {}
+
+serviceAccount:
+  # One account for the release, without API access: nothing in this
+  # application talks to the Kubernetes API.
+  create: true
+  name: ""
+  annotations: {}
+
+# Applied to every container of the chart's own images (backend, gateway,
+# plugins). Postgres (the official image with pg_textsearch built in) and
+# rustfs carry their own below.
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop: [ALL]
+  seccompProfile:
+    type: RuntimeDefault
+
+# --- Secrets -------------------------------------------------------------------
+# With existingSecret empty the chart creates "<fullname>-secrets" and fills
+# every missing key with a random value on first install; an upgrade keeps
+# what is there (the secret is looked up and is never deleted by helm). With
+# existingSecret set, that secret must carry every key below.
+#
+# Keys: pg-password, pg-dsn, s3-access-key, s3-secret-key, import-token,
+#       auth-pepper, admin-password, plugin-<id> per enabled plugin, and
+#       plugin-secrets ("pdf=…,image=…,office=…", the backend's view of them).
+secrets:
+  existingSecret: ""
+  # Optional fixed values for the generated secret (empty = random).
+  adminPassword: ""
+  authPepper: ""
+
+# --- Backend -------------------------------------------------------------------
+backend:
+  image:
+    repository: mpa-backend
+    tag: ""
+    digest: ""
+  # The analysis worker runs inside the process: exactly one instance.
+  replicas: 1
+  port: 8040
+  resources:
+    # No CPU limit (CFS throttling slows the scheduler's slices).
+    requests: {cpu: "2", memory: 4Gi}
+    limits: {memory: 32Gi}
+  persistence:
+    # /app/data: what the backend keeps on disk next to the database.
+    enabled: true
+    size: 10Gi
+    storageClass: ""
+    existingClaim: ""
+  auth:
+    adminUser: admin
+    # Plain http behind a forwarding host: the Secure flag would drop the cookie.
+    cookieSecure: false
+    # Accounts are created by the global admin; self-registration stays off.
+    allowRegistration: false
+    # Sign-in with a local account (password kept by the tool). Off: no local
+    # account signs in, open local sessions end, none is created or registered.
+    local: true
+    # NO sign-in at all (an appliance, 2026-12-03): the page opens straight
+    # into the application and every request is the one account `adminUser`
+    # names — global admin, and admin of the first group. ONLY for a single
+    # box whose own operating-system login is the access gate: on anything
+    # somebody else can reach this hands out every admin surface, the import
+    # door and the destructive paths, and there is no cookie left, so no
+    # cross-site barrier either. Keep the port off every routable interface.
+    # It overrides `local` and `directory`; `adminUser` and the generated
+    # admin password still make that one account at the first start, and the
+    # sign-in stays reachable as a way back out.
+    none: false
+    # Sign-in with a directory account: Active Directory or any LDAP server
+    # (backend/services/directory.py). The tool binds AS the person signing in
+    # and needs no account of its own in the directory; a person and the
+    # directory groups they are in appear at their first sign-in, and a
+    # group's admins then add them — or one of their directory groups — to
+    # the tool's groups. Somebody in no group sees a page that says so.
+    # The directory's servers must be reachable: add them to
+    # networkPolicy.backend.egress (an ipBlock per server, port 636).
+    directory:
+      enabled: false
+      # Servers, tried in order: ["ldaps://dc1.example.loc:636", …]. Plain
+      # ldap:// needs startTls: passwords never travel in the clear.
+      urls: []
+      startTls: false
+      # How a typed name becomes the identity bound with: "{login}@example.loc"
+      # (a UPN), "EXAMPLE\{login}", or a DN such as "uid={login},ou=people,…".
+      bind: ""
+      # Where a person's own entry is searched, e.g. "DC=example,DC=loc".
+      baseDn: ""
+      # Where directory groups are searched; empty = baseDn. One OU here keeps
+      # the hundreds of technical groups of a domain out of the tool.
+      groupBaseDn: ""
+      # Take over the directory groups a person is in. Off: people only.
+      groups: true
+      # Filters; empty = Active Directory's: the person by sAMAccountName, and
+      # every group they are in, nested ones included. `{login}` is the typed
+      # name, `{dn}` the person's entry, both escaped.
+      userFilter: ""
+      groupFilter: ""
+      # Attribute names; empty = Active Directory's (objectGUID,
+      # sAMAccountName, displayName; groups objectGUID and cn).
+      attributes: {id: "", login: "", name: "", groupId: "", groupName: ""}
+      # What the sign-in card calls the account, e.g. "Windows-Konto";
+      # empty = "Verzeichniskonto".
+      label: ""
+      # Directory logins made global admins when they sign in (granted, never
+      # taken back) — for an installation without local sign-in.
+      adminLogins: []
+      # How long a directory sign-in lasts, hours; empty = as a local one.
+      # Shorter means a person disabled in the directory is out sooner.
+      sessionHours: ""
+      timeoutSeconds: 10
+      # The CA the servers' certificates are checked against, as a Secret
+      # holding the PEM (an internal CA). Empty name = the system's CAs.
+      caSecret: {name: "", key: ca.crt}
+      # Check the server certificate. Off only for a test directory.
+      tlsVerify: true
+  # Dictation (backend/services/speech.py): the microphone in every prose
+  # field, the feedback dialog included. An in-house speech-to-text service,
+  # e.g. WhisperX behind an OpenAI-compatible API (`api: openai`, base ending
+  # in /v1) or a whisper.cpp server (`api: whisper.cpp`). Empty base = no
+  # microphone anywhere. The service must be reachable: add it to
+  # networkPolicy.backend.egress.
+  speech:
+    base: ""
+    api: openai
+    # Model name sent with the OpenAI format; empty = the backend's default.
+    model: ""
+    # Spoken language; "auto" lets the model detect it.
+    language: de
+    timeoutSeconds: 120
+    # A bearer key, where the service wants one, from a Secret.
+    apiKeySecret: {name: "", key: api-key}
+  # Mail to the people who look after accounts (backend/services/mail.py).
+  # A new account that is in no group after its first sign-in reads nowhere
+  # until a group's admin adds it; this tells the addresses below. Sent in
+  # the background through a relay in the house; a relay that fails costs a
+  # log line, never a sign-in. The relay must be reachable: add it to
+  # networkPolicy.backend.egress (an ipBlock, its port).
+  mail:
+    enabled: false
+    # The relay.
+    host: ""
+    port: 587
+    # starttls (port 587 or 25) | tls (port 465) | none (a relay in the house
+    # without TLS; refused together with a login).
+    security: starttls
+    # A login at the relay; empty = none. The password comes from a Secret.
+    user: ""
+    passwordSecret: {name: "", key: password}
+    # The CA the relay's certificate is checked against, as a Secret holding
+    # the PEM (an internal CA). Empty name = the system's CAs.
+    caSecret: {name: "", key: ca.crt}
+    # Check the relay's certificate. Off only for a test relay.
+    tlsVerify: true
+    timeoutSeconds: 10
+    # The sender: an address the relay accepts, and its name.
+    from: ""
+    fromName: MPA-Corpus
+    # de | en-US
+    language: de
+    newAccounts:
+      # Who is told: ["it-team@example.loc", …].
+      to: []
+      # Which ways in count: directory (first sign-in with a directory
+      # account), register (self-registration). Accounts the global admin
+      # creates never count. (Not called `on`: YAML reads that key as true.)
+      ways: [directory, register]
+      # Collect this long after the first new account, then send one mail
+      # for all of them; 0 = right away.
+      digestSeconds: 60
+  # Plain MPA_* settings of the application. The keys the chart wires itself
+  # (database, blobs, plugins, auth, LLM proxy) are not set here.
+  config:
+    MPA_ANALYSIS_WORKER: "1"
+    MPA_RECONCILE: "1"
+    # Models: every pipeline model name maps to a service of the GPU
+    # orchestrator ("name=service-slug").
+    MPA_OPENAI_COMPAT_MODELS: "paddleocr-vl=rag-ocr,qwen3-reranker-8b=rag-text-rerank,qwen3.8-27b-int4=qwen38-chat-server,qwen3.8-27b-fp8=rag-deep,qwen3-embedding:8b-fp16=rag-text-embed"
+    MPA_OPENAI_COMPAT_NUM_CTX: "qwen3.8-27b-int4=65536,qwen3.8-27b-fp8=65536"
+    MPA_OLLAMA_CHAT_MODEL: "qwen3.8-27b-int4"
+    MPA_STAND_MODEL: "qwen3.8-27b-int4"
+    MPA_SWARM_NARRATOR_MODEL: "qwen3.8-27b-int4"
+    MPA_EMBED_MODEL: "qwen3-embedding:8b-fp16"
+    MPA_OLLAMA_NUM_CTX: "16384"
+    MPA_META_NUM_CTX: "16384"
+    # The width of a step follows its engine's capacity (see CLAUDE.md,
+    # "A slice computes on several threads").
+    MPA_EMBED_BATCH_SIZE: "64"
+    MPA_EMBED_PREFETCH: "4"
+    # Slices side by side: one per model service, MPA_SCHEDULER_CPU_SLOTS for
+    # the host's own steps and as many again for each plugin (pdf, office,
+    # image), since every plugin is a service of its own.
+    MPA_SCHEDULER_WORKERS: "12"
+    MPA_SCHEDULER_CPU_SLOTS: "2"
+    # Slices of one step at once, for a kind that works item by item (every
+    # plugin kind), each on files no other slice holds. 1 = one per step.
+    MPA_SCHEDULER_STEP_SLICES: "1"
+    # Threads the backlog sweeps on after a restart, one step each, each with
+    # a database connection. More buy throughput across steps, not a faster
+    # chunk; worth raising where the database has the cores.
+    MPA_BACKLOG_SWEEP_THREADS: "2"
+    # Threads for the API's synchronous routes (Starlette's default is 40),
+    # each of which may hold a database connection while it runs; and the
+    # chunk reads of /api/content that may wait on a store at once, which
+    # hold none. At many slices the plugins fetch through the second.
+    MPA_API_THREADS: "128"
+    MPA_CONTENT_TRANSFERS: "256"
+    # Slices a model service (or GPU group) takes at once, by name; every one
+    # not named takes one. For an embedding service, whose engine batches the
+    # calls of several slices: '{"rag-text-embed": 4}'.
+    MPA_SCHEDULER_SERVICE_SLICES: "{}"
+    # Threads inside one slice, per step kind; "*" is every kind not named.
+    # A model call waits on its engine, so a model step's width follows the
+    # engine's sequences. A plugin's own work is Python behind one GIL (and
+    # PDFium behind one lock): a plugin pod computes about one core however
+    # wide its slices are, so its kinds stay narrow and its throughput is
+    # replicas x slices, not width (2026-12-18: widths of 24-48 at 99 slices
+    # bought no core and drowned the content door). Tesseract runs in
+    # processes of its own, MPA_PDF_OCR_SEATS of them per pod.
+    MPA_STEP_PARALLELISM: '{"*": 8, "pdf:extract": 4, "pdf:route": 4, "pdf:layout_route": 4, "pdf:gate": 4, "pdf:figures": 4, "pdf:blocks": 4, "pdf:figures_layout": 4, "pdf:blocks_vlm": 16, "pdf:searchable": 4, "pdf:blocks_ocr": 4, "office:sections": 2, "office:slides": 2, "office:sheets": 2, "office:section_figures": 2, "office:slide_figures": 2, "plaintext:sections": 2, "image:extract": 4, "vision.describe": 48, "vision.analyze": 32, "docgraph.link": 24, "vision.structure": 16, "embed.visual": 32, "llm.extract": 24, "store.item": 4, "text.chunk": 2, "text.compose": 2}'
+    MPA_STEP_BATCH_SIZES: '{"vision.analyze": 512, "vision.describe": 512, "llm.extract": 256}'
+  # Raw env entries appended last (valueFrom, secrets of other integrations).
+  extraEnv: []
+  # Up to an hour: a start that builds the search index (the first on
+  # pg_textsearch, or after a restore) takes minutes per million rows, and a
+  # backend killed halfway starts the same work over. 1.25M rows took about
+  # eleven minutes (BM25 index and vocabulary), past the ten this used to give.
+  startupProbe:
+    httpGet: {path: /api/health, port: http}
+    periodSeconds: 10
+    failureThreshold: 360
+  readinessProbe:
+    httpGet: {path: /api/health, port: http}
+    periodSeconds: 15
+  livenessProbe:
+    httpGet: {path: /api/health, port: http}
+    periodSeconds: 60
+    failureThreshold: 5
+  podSecurityContext:
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  # The backend waits for every counterpart before it starts: it asks each
+  # plugin for its manifest once, at start, and writes what it learns into the
+  # database. A backend up one second too early runs without that plugin's
+  # steps (and seeds a graph without them, once).
+  waitForDependencies:
+    enabled: true
+    image:
+      repository: busybox
+      tag: "1.38"
+      digest: ""
+
+# --- The LLM proxy -------------------------------------------------------------
+# The GPU orchestrator: native Ollama under /proxy/ollama, OpenAI-compat
+# services under /proxy/<slug>/v1, wake calls on /services/<slug>/start.
+# Empty = no orchestrator and no Ollama: then every service of
+# MPA_OPENAI_COMPAT_MODELS needs an address of its own in
+# backend.config.MPA_OPENAI_COMPAT_ENDPOINTS ("service=http://host:port/v1"),
+# and networkPolicy.llmProxy has to name those engines.
+llm:
+  proxyUrl: http://gpu-orchestrator.gpu-orchestrator.svc.cluster.local:8080
+  # Waking a service is a control action and carries the orchestrator's token.
+  controlToken:
+    existingSecret: ""
+    key: token
+
+# --- Plugins ---------------------------------------------------------------------
+# One entry per plugin: the id is the key (it is the plugin id the backend
+# registers, e.g. pdf=http://<release>-pdf-plugin:8091).
+#
+# replicas: pods behind the plugin's Service (default 1; 0 reads as 1, switch
+# a plugin off with enabled: false). A plugin keeps nothing between requests,
+# so each pod multiplies the plugin's capacity: the scheduler's slices for it
+# spread over the pods. Widen the scheduler to match
+# (backend.config.MPA_SCHEDULER_CPU_SLOTS is the slices per plugin at a time,
+# MPA_SCHEDULER_STEP_SLICES the slices of one plugin step at a time).
+# Helpers take the same key (helpers.<name>.replicas).
+plugins:
+  pdf:
+    enabled: true
+    image:
+      repository: mpa-pdf-plugin
+      tag: ""
+      digest: ""
+    port: 8091
+    replicas: 1
+    resources:
+      requests: {cpu: "2", memory: 1Gi}
+      limits: {memory: 12Gi}
+    # MPA_PDF_RENDER_SEATS (default 8) bounds the rendered pages a pod holds at
+    # once, about 0.3 GiB each; replicas do not bound a pod, the Service routes
+    # slices at random. MPA_PDF_OCR_SEATS (default 4): Tesseract processes.
+    # MPA_PDF_OVERLAY_MB (default 4096): originals whose searchable copies are
+    # put together at once, held about whole by pypdf. Reports up to 2 GB are
+    # read from disk (/tmp, an emptyDir without a size limit): up to 8 GiB of
+    # files no step holds stay there (MPA_PLUGIN_SPOOL_MB).
+    env: {}
+    # No liveness probe: an OCR call holds the GIL, /healthz cannot answer
+    # while a page runs, and a liveness probe would kill the pod mid-slice.
+    # Readiness tolerates a whole slice (80 x 15 s).
+    readinessFailureThreshold: 80
+    liveness: false
+    # Egress beyond the backend (e.g. the layout parser), same form as
+    # networkPolicy.backend.egress.
+    egress: []
+  image:
+    enabled: true
+    image:
+      repository: mpa-image-plugin
+      tag: ""
+      digest: ""
+    port: 8092
+    replicas: 1
+    resources:
+      requests: {cpu: 250m, memory: 256Mi}
+      limits: {memory: 2Gi}
+    env: {}
+    readinessFailureThreshold: 6
+    liveness: false
+    egress: []
+  office:
+    enabled: true
+    image:
+      repository: mpa-office-plugin
+      tag: ""
+      digest: ""
+    port: 8093
+    replicas: 1
+    resources:
+      requests: {cpu: 250m, memory: 1Gi}
+      limits: {memory: 4Gi}
+    # MPA_OFFICE_PARSE_MB (default 512) bounds the source bytes a pod parses
+    # at once; a parse holds about 3.5x its file as objects until it ends, so
+    # the limit wants roughly 4x this plus the files a slice holds. A file
+    # larger than the budget parses alone. Raise both together.
+    env: {}
+    readinessFailureThreshold: 6
+    liveness: false
+    egress: []
+    # Helpers (mpa_plugin_sdk.helpers): programs a plugin calls that run in a
+    # pod of their own with no network — reached by this plugin only, reaching
+    # nobody, not even DNS. The plugin finds each in MPA_HELPER_<NAME>.
+    helpers:
+      # LibreOffice: a Word, PowerPoint or Excel 97-2003 file in, a .docx,
+      # .pptx or .xlsx out (deploy/Dockerfile.office-convert). Without it a
+      # .doc, .ppt or .xls is an error item ("needs the converter") and every
+      # other format is unaffected.
+      convert:
+        enabled: true
+        image:
+          repository: mpa-office-convert
+          tag: ""
+          digest: ""
+        port: 8094
+        replicas: 1
+        # Two conversions at a time (MPA_HELPER_PARALLEL), each a LibreOffice
+        # of its own; the limit is what the two may use together.
+        resources:
+          requests: {cpu: 500m, memory: 512Mi}
+          limits: {memory: 4Gi}
+        # Each conversion writes its profile and its output here.
+        tmpSize: 2Gi
+        env: {}
+  # Plain text and Markdown (.txt, .md, .markdown), divided into sections by
+  # line range. The standard library and nothing else; a file is held whole
+  # while it is divided, so the limit is about twice the largest file plus the
+  # slice's results.
+  plaintext:
+    enabled: true
+    image:
+      repository: mpa-plaintext-plugin
+      tag: ""
+      digest: ""
+    port: 8095
+    replicas: 1
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {memory: 2Gi}
+    env: {}
+    readinessFailureThreshold: 6
+    liveness: false
+    egress: []
+
+pluginPodSecurityContext:
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+# --- Gateway (UI + /api proxy) -----------------------------------------------------
+gateway:
+  image:
+    repository: mpa-gateway
+    tag: ""
+    digest: ""
+  # Stateless: two pods so a restart costs nothing.
+  replicas: 2
+  port: 8080
+  resources:
+    requests: {cpu: 200m, memory: 128Mi}
+    limits: {memory: 1Gi}
+  service:
+    type: ClusterIP
+    port: 8080
+    nodePort: null
+    # Local keeps the client address, which networkPolicy.ingress.from can
+    # then match; Cluster rewrites it to a node address.
+    externalTrafficPolicy: ""
+    annotations: {}
+  podSecurityContext:
+    runAsUser: 101
+    runAsGroup: 101
+    fsGroup: 101
+    seccompProfile:
+      type: RuntimeDefault
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  #  - host: mpa.example.internal
+  tls: []
+
+# --- Directory agents (rust/dir-agent) ---------------------------------------------
+# An agent on a file server dials in over a WebSocket (/api/connect/<id>). It
+# gets a door of its own: a second gateway port that serves nothing but that
+# path, so the network policy can admit the agents' hosts there without
+# admitting them to the UI, and the other way round.
+syncAgents:
+  enabled: false
+  port: 8081
+  service:
+    type: ClusterIP
+    port: 8081
+    nodePort: null
+    externalTrafficPolicy: ""
+    annotations: {}
+  # The hosts (or the proxy in front of them) allowed to reach the agent door.
+  # NetworkPolicy peers: {ipBlock: {cidr: …}}, {namespaceSelector: …}, …
+  # Empty = no one.
+  from: []
+  # PLUGIN IDS the dialling-in agents are instances of - "dir" for
+  # rust/dir-agent. Each gets a kept random secret under agent-<id> and is
+  # registered in MPA_PLUGIN_SECRETS, which is what /api/connect/<id> checks.
+  # Not instance names: several agents may share one credential, and their
+  # "instance" only decides whose bindings are whose. The agent PODS are not
+  # part of this release - they live where the files are and read that key.
+  agents: []
+
+# --- Bundled storage ----------------------------------------------------------------
+postgres:
+  # false = bring your own: externalDatabase.dsn (or pg-dsn in existingSecret)
+  # and an egress rule for it in networkPolicy.backend.egress.
+  enabled: true
+  image:
+    # deploy/Dockerfile.postgres: the official Postgres 18 image, pinned to a
+    # digest there (a major version jump would make the data directory
+    # unreadable), with Tiger Data's pg_textsearch (BM25, PostgreSQL License)
+    # built in; pg_trgm and unaccent are contrib. Built by images.yml like
+    # the chart's own images. The container is started with
+    # shared_preload_libraries=pg_textsearch (templates/storage.yaml), which
+    # wins over a postgresql.conf. Switching from the earlier ParadeDB image:
+    # docs/develop/deployment.md, "Switching from ParadeDB".
+    repository: mpa-postgres
+    tag: ""
+    digest: ""
+  user: mpa
+  database: mpa
+  # Every running slice holds a connection of its own, beside the request
+  # handlers (up to MPA_API_THREADS), the backlog threads and the counter:
+  # MPA_SCHEDULER_WORKERS, and with MPA_SCHEDULER_STEP_SLICES above 1 more of
+  # them do work at once.
+  # Postgres' own default is 100. Empty = that default.
+  maxConnections: 200
+  resources:
+    requests: {cpu: "1", memory: 2Gi}
+    limits: {memory: 16Gi}
+  # /dev/shm, a memory-backed emptyDir. The container default is 64 MB, and a
+  # parallel query hands each worker its own dynamic shared memory segment of
+  # up to 16 MB (more with a larger work_mem): a few parallel queries at once
+  # exceed 64 MB and fail with "could not resize shared memory segment".
+  # Pages in it count against limits.memory above; the limit is a ceiling,
+  # not a reservation. Empty = no volume (the 64 MB default).
+  shmSize: 1Gi
+  persistence:
+    size: 20Gi
+    storageClass: ""
+    existingClaim: ""
+  podSecurityContext:
+    runAsUser: 999
+    runAsGroup: 999
+    fsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+
+externalDatabase:
+  # Used when postgres.enabled is false and no existingSecret carries pg-dsn.
+  dsn: ""
+
+rustfs:
+  # false = bring your own S3: externalS3 below, keys in the secret, and an
+  # egress rule in networkPolicy.backend.egress.
+  enabled: true
+  image:
+    # Pinned to a digest: 1.0.6.
+    repository: rustfs/rustfs
+    tag: ""
+    digest: sha256:ee717072290bec9b11abfc0365f8310b00df1cd9b3639943edae47bdef05044a
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {memory: 32Gi}
+  persistence:
+    size: 20Gi
+    storageClass: ""
+    existingClaim: ""
+  podSecurityContext:
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+
+s3:
+  bucket: mpa-corpus
+  region: us-east-1
+  # Used when rustfs.enabled is false.
+  externalEndpoint: ""
+
+# --- Network shield -----------------------------------------------------------------
+networkPolicy:
+  enabled: true
+  # Name resolution for every pod of the release.
+  dns:
+    to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+    ports:
+      - {protocol: UDP, port: 53}
+      - {protocol: TCP, port: 53}
+  # Who may reach the gateway's UI port. Empty = any source; restrict it to
+  # the ingress controller or the address of the proxy in front.
+  ingress:
+    from: []
+  # The LLM proxy: the backend's only route to a model.
+  llmProxy:
+    to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: gpu-orchestrator
+    ports:
+      - {protocol: TCP, port: 8080}
+  backend:
+    # Additional peers the backend may reach, each {to: [peers], ports: [...]}
+    # (tracing, an external database or bucket).
+    egress: []
+    # Additional peers that may reach the backend (e.g. monitoring).
+    ingress: []

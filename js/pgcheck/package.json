@@ -1,0 +1,12 @@
+{
+  "name": "@mpa/pgcheck",
+  "private": true,
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "Runs the Postgres half of the schema through PGlite, so the dialect nobody can start locally is executed rather than only read",
+  "type": "module",
+  "main": "pgcheck.mjs",
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.17"
+  }
+}

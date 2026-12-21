@@ -1,0 +1,132 @@
+# The PDF plugin, as the service it is: its own image, its own process.
+#
+# It is first-party and it is built exactly like a third party's would be —
+# the plugin SDK, permissive PDF libraries (PDFium through pypdfium2,
+# pdfplumber, pypdf, Pillow; no PyMuPDF since 2026-12-16), and NOTHING of this
+# tool. `mpa_corpus` and `backend` are not in this image at all, which is the
+# strongest form the boundary can take: an import that crept in would fail
+# here rather than in a review.
+#
+# What it needs from the deployment is two variables (the Helm chart sets them):
+#   MPA_HOST           where the host serves content back to plugins
+#   MPA_PLUGIN_SECRET  what this plugin presents there, and checks on its door
+
+# --- The surface ------------------------------------------------------------
+#
+# A plugin's browser module is BUILT: its source is an npm workspace
+# (js/pdf-plugin-ui), its artefact belongs in the python package that serves
+# it. Neither end is committed — a bundle in a diff is unreviewable, and a
+# committed artefact is one somebody eventually forgets to rebuild.
+#
+# Only the manifests first, so the npm install is a cached layer that a source
+# change does not invalidate. `--workspace` keeps the web application's
+# dependency tree out of this: its install has no business in a
+# plugin's build.
+#
+# pdf.js is the other way round and always was, it just used to be in the wrong
+# place: it is THIS plugin's dependency, because this plugin is what reads a
+# PDF. The build emits its worker and its WASM decoders beside the module (see
+# `js/pdf-plugin-ui/vite.config.ts`), and the COPY below takes the whole
+# directory — module, stylesheet and everything the module fetches at runtime.
+FROM node:24-alpine AS plugin-ui
+WORKDIR /js
+COPY js/package.json js/package-lock.json ./
+COPY js/plugin-sdk/package.json plugin-sdk/
+COPY js/pdf-plugin-ui/package.json pdf-plugin-ui/
+RUN npm ci --workspace @mpa/pdf-plugin-ui --include-workspace-root \
+    --no-audit --no-fund
+COPY js/ ./
+# Writes to /python/pdf-plugin/src/mpa_pdf_plugin/ui/ — the path is the
+# workspace's own (js/pdf-plugin-ui/scripts/stamp.ts), so it is one constant
+# rather than a duplicate here that could drift out from under it.
+RUN npm run build --workspace @mpa/pdf-plugin-ui
+
+# --- The service ------------------------------------------------------------
+#
+# 3.13 because that is what the package asks for (requires-python >= 3.13).
+FROM python:3.13-slim
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /uvx /bin/
+
+WORKDIR /app
+
+# Tesseract, for the `searchable` node: a scan gets an invisible OCR text layer
+# so a reader can find and highlight a word in it; `pdf:blocks_ocr` reads a
+# scanned page with it. The plugin runs the `tesseract` command line, one
+# process per page (`ocr_seats`), so the binary and its language data (with
+# `pdf.ttf`, the invisible font of its PDF output) have to be IN this image —
+# which is the point of the move. The engine used to carry it and probe for it
+# from its scheduler, which meant the host knowing what Tesseract is, for a
+# format it may no longer open. Here the plugin reports whether it has one
+# (`@readiness`) and the node says it needs it (`requires="tesseract"`), so a
+# build without the package holds that one step back with a reason and leaves
+# the others running.
+#
+# Language packs deu/eng: the holdings are in both, and which one a document
+# gets is decided from a sample of its own pages.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
+
+# Manifest + lock ONLY -> the dependency layer is keyed on them alone, and a
+# code change reuses it. uv resolves every workspace member before it installs
+# anything, so every member's manifest has to be here even though only two of
+# them end up installed.
+COPY pyproject.toml uv.lock ./
+COPY python/plugin-sdk/pyproject.toml python/plugin-sdk/
+COPY python/pdf-plugin/pyproject.toml python/pdf-plugin/
+COPY python/image-plugin/pyproject.toml python/image-plugin/
+COPY python/office-plugin/pyproject.toml python/office-plugin/
+COPY python/office-convert/pyproject.toml python/office-convert/
+COPY python/app/pyproject.toml python/app/
+COPY python/corpus-pipeline/pyproject.toml python/corpus-pipeline/
+COPY python/plaintext-plugin/pyproject.toml python/plaintext-plugin/
+
+# --package: this member and its dependencies, not the workspace. That is what
+# keeps psycopg, langchain, mlflow and the rest of the application OUT of a
+# plugin's image — and it is the same line a third party would write.
+# --extra service: fastapi and uvicorn, which is what SERVING a plugin costs
+# and not what being one costs (python/pdf-plugin/pyproject.toml).
+RUN uv sync --frozen --no-dev --no-install-workspace \
+    --package mpa-pdf-plugin --extra service
+ENV PATH="/app/.venv/bin:$PATH"
+
+# The code last: the layer that changes on every deploy.
+COPY python/plugin-sdk/ python/plugin-sdk/
+COPY python/pdf-plugin/ python/pdf-plugin/
+
+# The built surface, after the sources it belongs to. Without it this is a
+# plugin WITHOUT a browser module — listed, its steps running, no viewer
+# offering itself — which is a legal state of the contract and therefore a
+# silent one. That is exactly why it is copied here and not left to chance.
+COPY --from=plugin-ui /python/pdf-plugin/src/mpa_pdf_plugin/ui/ \
+    python/pdf-plugin/src/mpa_pdf_plugin/ui/
+
+# The members into the venv, now that their sources are there (editable, as
+# uv.lock records them). Seconds, because the dependencies are installed above.
+RUN uv sync --frozen --no-dev --package mpa-pdf-plugin --extra service
+
+# The proof, in the build rather than in a comment: this package reaches the
+# platform through the contract or not at all. An import of the engine or the
+# application here is a broken build, not a review comment somebody missed.
+RUN python -c "import mpa_pdf_plugin, sys; \
+    bad = [m for m in sys.modules if m.split('.')[0] in ('mpa_corpus', 'backend')]; \
+    sys.exit('the plugin imported the host: %s' % bad if bad else 0)"
+
+# Not root: the release runs it as 10001 with a read-only root filesystem and
+# /tmp mounted writable. /scratch is for a mount on disk where /tmp is memory
+# (Compose's tmpfs): the files fetched to disk (`MPA_PLUGIN_SPOOL_DIR`).
+RUN useradd --uid 10001 --user-group --no-create-home --home-dir /tmp mpa \
+    && mkdir -p /scratch && chown mpa:mpa /scratch
+USER 10001
+ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
+# Two malloc arenas, not 8 per core the node has: glibc gives every thread
+# that allocates at once an arena of its own and keeps what one has held, so
+# a slice's fresh thread pool on a many-core node left page buffers in hundreds
+# of arenas, and RSS climbed with nothing alive (docs/develop/deployment.md,
+# "Memory").
+ENV MALLOC_ARENA_MAX=2
+
+EXPOSE 8091
+CMD ["uvicorn", "mpa_pdf_plugin.service:app", "--host", "0.0.0.0", "--port", "8091"]

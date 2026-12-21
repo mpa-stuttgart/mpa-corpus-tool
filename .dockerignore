@@ -1,0 +1,35 @@
+# Applies to every build that uses the repository root as its context — the
+# backend and plugin images. It excludes what no image can want: version
+# control metadata, generated trees, and the report holdings. Anything narrower
+# belongs in the individual Dockerfile's COPY lines.
+#
+# The size is the point, and it is not a rounding error. Berichte-PDF and data/
+# are gigabytes between them, none of it copied by any Dockerfile, all of it otherwise streamed over the Docker socket on every
+# single build. Berichte-PDF is additionally the confidential holdings
+# (CLAUDE.md): a build context is not a place for it even where it would be
+# read and discarded.
+.git
+.github
+
+# Generated / installed trees
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+.venv
+js/app/dist
+js/app/dist-ssr
+
+# Was js/app/.dockerignore, which the gateway build no longer reads: its context
+# is the repository root since the npm workspace root moved there, so this file
+# is the only one that applies. Design notes and local overrides, none of which
+# any image wants.
+js/app/steps
+**/*.local
+npm-debug.log*
+
+# Report holdings and everything derived from them. No image reads these — the
+# deployment gets its documents through /api/import into the blob store.
+Berichte-PDF
+data
+datasets

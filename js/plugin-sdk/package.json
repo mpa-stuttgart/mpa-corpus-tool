@@ -1,0 +1,32 @@
+{
+  "name": "@mpa/plugin-sdk",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "What a third party writes a browser module for the corpus platform against (ui_sdk 2)",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./build": "./src/scope.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "peerDependencies": {
+    "vue": "^3.5.39",
+    "postcss": "^8.4.0",
+    "vite": "^7.0.0 || ^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "postcss": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "vitest run"
+  }
+}

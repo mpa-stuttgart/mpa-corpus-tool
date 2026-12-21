@@ -1,0 +1,20 @@
+[project]
+name = "mpa-plugin-sdk"
+version = "0.1.0"
+license = "Apache-2.0"
+description = "Write a plugin for the MPA corpus pipeline"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.optional-dependencies]
+# The ASGI adapter. The core is framework-free on purpose — a plugin SDK that
+# forces a web framework on a third party is a constraint it has no business
+# imposing — so FastAPI is an extra, not a dependency.
+asgi = ["fastapi>=0.165"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mpa_plugin_sdk"]
